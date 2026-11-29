@@ -22,11 +22,13 @@ export async function getPreferredHotels(ids: string[]) {
   if (ids.length === 0) return [];
   const rows = await prisma.hotelSupplier.findMany({
     where: { id: { in: ids } },
-    select: { id: true, hotelName: true, destination: true },
+    select: { id: true, hotelName: true, destination: true, coverImageUrl: true },
   });
   const byId = new Map(rows.map((r) => [r.id, r]));
   return ids.flatMap((id) => {
     const r = byId.get(id);
-    return r ? [{ id: r.id, hotelName: r.hotelName, location: r.destination }] : [];
+    return r
+      ? [{ id: r.id, hotelName: r.hotelName, location: r.destination, imageUrl: r.coverImageUrl }]
+      : [];
   });
 }

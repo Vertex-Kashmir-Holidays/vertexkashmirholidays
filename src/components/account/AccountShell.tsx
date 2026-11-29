@@ -38,7 +38,7 @@ const B2B_NAV_ITEM = {
 // B2B agents only — showOnWebsite hotels they can browse and suggest on a request.
 const B2B_HOTELS_ITEM = {
   href: "/account/hotels",
-  label: "Hotels",
+  label: "Hotel Partners",
   short: "Hotels",
   Icon: BedDouble,
 };
@@ -60,7 +60,7 @@ export function AccountShell({
 }: AccountShellProps) {
   const pathname = usePathname();
   const NAV = isB2bAgent
-    ? [BASE_NAV[0], B2B_NAV_ITEM, B2B_HOTELS_ITEM, ...BASE_NAV.slice(1)]
+    ? [BASE_NAV[0], B2B_NAV_ITEM, BASE_NAV[1], B2B_HOTELS_ITEM, ...BASE_NAV.slice(2)]
     : BASE_NAV;
   // Seven tabs don't fit a phone's bottom bar — agents keep Reviews on desktop only.
   const MOBILE_NAV = isB2bAgent ? NAV.filter((n) => n.href !== "/account/reviews") : NAV;
