@@ -7,6 +7,7 @@ import { can } from "@/lib/permissions";
 import { isAdminRole } from "@/lib/itinerary/access";
 import { saveUpload } from "@/lib/storage";
 import { manualItineraryFileError } from "@/lib/leads/manualItinerary";
+import { sendB2bItineraryReadyEmail } from "@/lib/b2b/notify";
 import type { Role } from "@/lib/rbac";
 
 export const dynamic = "force-dynamic";
@@ -30,7 +31,7 @@ async function loadForEdit(id: string) {
   if (!session?.user || !role) return { error: NextResponse.json({ error: "Unauthorized" }, { status: 401 }) };
   const lead = await prisma.lead.findUnique({
     where: { id },
-    select: { id: true, name: true, b2bAgentId: true, assignedToId: true },
+    select: { id: true, name: true, b2bAgentId: true, assignedToId: true, manualItineraryUrl: true },
   });
   if (!lead) return { error: NextResponse.json({ error: "Lead not found" }, { status: 404 }) };
   const allowed = lead.b2bAgentId
@@ -109,6 +110,13 @@ export async function POST(req: NextRequest, { params }: Params) {
       body: `${loaded.lead.name} — your itinerary is ready to download.`,
       link: `/account/requests/${loaded.lead.id}`,
     });
+    // Email only on the first PDF — a replacement upload is push-only.
+    if (!loaded.lead.manualItineraryUrl) {
+      await sendB2bItineraryReadyEmail(loaded.lead.b2bAgentId, {
+        id: loaded.lead.id,
+        guestName: loaded.lead.name,
+      });
+    }
   }
   return NextResponse.json({ ok: true, manualItinerary: toInfo(updated) });
 }

@@ -12,6 +12,7 @@ import {
   HOTEL_DESTINATIONS,
   HOTEL_CATEGORY_LABELS,
   computeCategoryFromMap,
+  HOTEL_GST_RATE,
   getDeluxeMapRate,
   type RoomRateRow,
   normalizeHotelRating,
@@ -54,6 +55,8 @@ export function HotelSupplierForm({ defaultDestination }: Props) {
   const [isPending, startTransition] = useTransition();
   const [rows, setRows] = useState<RoomRateRowDraft[]>([{ ...EMPTY_ROOM_RATE_ROW_DRAFT }]);
   const [validTo, setValidTo] = useState("");
+  // Ticked by default; unticked = 18% GST is added to these prices everywhere.
+  const [gstIncluded, setGstIncluded] = useState(true);
   const [recommended, setRecommended] = useState(false);
   const [hasFamilyRoom, setHasFamilyRoom] = useState(false);
   const [rateError, setRateError] = useState<string | null>(null);
@@ -86,7 +89,8 @@ export function HotelSupplierForm({ defaultDestination }: Props) {
     const deluxeRow = rows.find((r) => r.roomType.toLowerCase().includes("deluxe"));
     if (!deluxeRow) return null;
     const m = parseMoney(deluxeRow.map);
-    return typeof m === "number" ? m : null;
+    if (typeof m !== "number") return null;
+    return gstIncluded ? m : Math.round(m * (1 + HOTEL_GST_RATE));
   })();
   const previewCategory = computeCategoryFromMap(previewDeluxeMap);
 
@@ -110,7 +114,8 @@ export function HotelSupplierForm({ defaultDestination }: Props) {
     }
     setRateError(null);
 
-    const rate = parsedRows.length > 0 ? { validTo: validTo || null, rooms: parsedRows } : null;
+    const rate =
+      parsedRows.length > 0 ? { validTo: validTo || null, rooms: parsedRows, gstIncluded } : null;
     const payload = {
       hotelName: data.hotelName,
       destination: data.destination,
@@ -264,15 +269,32 @@ export function HotelSupplierForm({ defaultDestination }: Props) {
           </div>
         </div>
         <RoomRatesEditor rows={rows} onChange={setRows} />
-        <div>
-          <label className={labelCls}>Valid Till</label>
-          <input
-            type="date"
-            value={validTo}
-            onChange={(e) => setValidTo(e.target.value)}
-            className={`${inputCls} max-w-[200px]`}
-          />
+        <div className="flex flex-wrap items-end gap-x-6 gap-y-3">
+          <div>
+            <label className={labelCls}>Valid Till</label>
+            <input
+              type="date"
+              value={validTo}
+              onChange={(e) => setValidTo(e.target.value)}
+              className={`${inputCls} max-w-[200px]`}
+            />
+          </div>
+          <label className="flex items-center gap-2 pb-2 text-sm font-semibold text-foreground cursor-pointer">
+            <input
+              type="checkbox"
+              checked={gstIncluded}
+              onChange={(e) => setGstIncluded(e.target.checked)}
+              className="cbx"
+            />
+            Prices include GST
+          </label>
         </div>
+        {!gstIncluded && (
+          <p className="text-[11px] text-amber-600 dark:text-amber-400">
+            Enter the hotel&apos;s prices without GST — 18% is added to every price in Hotel Rates, the
+            category and the Excel export.
+          </p>
+        )}
         {rateError && <p className="text-xs text-red-500">{rateError}</p>}
         <p className="text-[11px] text-muted-foreground">
           Category is set from the Deluxe room&apos;s MAP rate: 0–2,000 Budget · 2,001–3,500 3 Star ·

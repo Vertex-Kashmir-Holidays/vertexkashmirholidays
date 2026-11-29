@@ -30,6 +30,7 @@ import { applyDayOrder } from "@/lib/itinerary/dayReorder";
 import type { PdfTrustContent } from "@/lib/itinerary/pdfTrustContent";
 import type { PdfSocialLinks } from "@/lib/pdf/contact";
 import { applyLeadFactsToItinerary, type LeadItinerarySeed } from "@/lib/itinerary/lead-defaults";
+import { VEHICLE_LIST_ID, VehicleSuggestions } from "@/components/admin/VehicleSuggestions";
 import {
   type ItineraryData,
   type ItineraryStatus,
@@ -1284,6 +1285,7 @@ export function ItineraryEditor({
           <article className={pageCard}>
             <div className="flex items-center gap-4">
               <h2 className={greenHead}>Transportation Info</h2>
+              <VehicleSuggestions />
               <span className="h-px flex-1 bg-[hsl(40_14%_87%)] dark:bg-mute/20" />
             </div>
             {/* One full card per vehicle (fields + its own photo), same as the
@@ -1299,6 +1301,7 @@ export function ItineraryEditor({
                         value={data.transportType}
                         onChange={(e) => updateCover("transportType", e.target.value)}
                         placeholder="Private Sedan"
+                        list={VEHICLE_LIST_ID}
                         className={`${numberInputCls} font-bold`}
                       />
                     </div>
@@ -1365,6 +1368,7 @@ export function ItineraryEditor({
                         value={v.type}
                         onChange={(e) => updateExtraVehicle(v.id, { type: e.target.value })}
                         placeholder="SUV"
+                        list={VEHICLE_LIST_ID}
                         className={`${numberInputCls} font-bold`}
                       />
                     </div>

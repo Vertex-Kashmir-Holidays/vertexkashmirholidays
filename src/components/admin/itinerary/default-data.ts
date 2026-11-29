@@ -214,12 +214,15 @@ export const DEFAULT_ITINERARY_DATA: ItineraryData = {
     },
   ],
 
-  transportType: "Sedan",
+  // Empty, not "Sedan" — a pre-filled vehicle got left in by mistake (e.g. a
+  // 17-pax group printing "Sedan"), and itineraryToServices turns it into a
+  // booking service on conversion.
+  transportType: "",
   transportCount: "1",
   extraVehicles: [],
   transportDesc: "Private Vehicle for the entire trip",
   transportImage: "/itinerary/gurez.webp",
-  transportSeats: "4 seats",
+  transportSeats: "",
   transportDays: "Day 01 – 06",
   transportTags: [
     "Driver allowance",

@@ -1129,6 +1129,9 @@ model Lead {
   endDate              DateTime?
   attachments          String              @default("[]")
   notes                String?
+  // B2B requests: HotelSupplier ids the agent suggested (showOnWebsite hotels
+  // only — see src/lib/b2b/preferredHotels.ts). Plain ids, no relation.
+  preferredHotelIds    String[]            @default([])
   followUpAt           DateTime?
   assignedToId         String?
   assignedTo           User?               @relation("LeadAssignee", fields: [assignedToId], references: [id], onDelete: SetNull)

@@ -36,9 +36,13 @@ import { addDaysToStayDate, stayDateInputValue } from "@/lib/itinerary/stayDate"
 import { B2B_DEFAULT_COVER, b2bCoverImage } from "@/lib/b2b/coverImage";
 import { ImagePicker } from "./ImagePicker";
 import { PublishBar, publishTo, type PublishState } from "./PublishBar";
+import { VEHICLE_LIST_ID, VehicleSuggestions } from "@/components/admin/VehicleSuggestions";
 
 const inputCls =
   "w-full rounded-xl border border-border bg-card px-3.5 py-2.5 text-sm focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/25";
+// inputCls carries w-full, which beat the w-16 on the count box and squeezed
+// the Vehicle input next to it to zero width (it was invisible).
+const countInputCls = inputCls.replace("w-full ", "") + " w-16 shrink-0 text-center";
 const card = "rounded-2xl border border-border bg-card p-5 shadow-sm";
 const sectionTitle = "font-display text-base font-bold text-foreground";
 const fieldLabel = "text-xs font-semibold text-foreground";
@@ -778,12 +782,13 @@ export function B2bItineraryEditor({
       {/* Transportation + Price */}
       <div className={card}>
         <h2 className={sectionTitle}>Transportation &amp; Price</h2>
+        <VehicleSuggestions />
         <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-3">
           <div>
             <label className={fieldLabel}>No. of vehicles × Vehicle</label>
             <div className="mt-1.5 flex gap-2">
               <input
-                className={inputCls + " w-16 shrink-0 text-center"}
+                className={countInputCls}
                 inputMode="numeric"
                 placeholder="1"
                 aria-label="No. of vehicles"
@@ -793,8 +798,10 @@ export function B2bItineraryEditor({
                 }
               />
               <input
-                className={inputCls}
+                className={inputCls + " min-w-0 flex-1"}
                 aria-label="Vehicle"
+                list={VEHICLE_LIST_ID}
+                placeholder="e.g. Sedan, Innova, Tempo Traveller"
                 value={data.transportType}
                 onChange={(e) => update("transportType", e.target.value)}
               />
@@ -804,6 +811,7 @@ export function B2bItineraryEditor({
             <label className={fieldLabel}>Details</label>
             <input
               className={inputCls + " mt-1.5"}
+              placeholder="e.g. 17 Seater, AC, for the entire trip"
               value={data.transportDesc}
               onChange={(e) => update("transportDesc", e.target.value)}
             />
@@ -823,7 +831,7 @@ export function B2bItineraryEditor({
           <div key={v.id} className="mt-3 flex items-center gap-2 sm:max-w-md">
             <span className="text-sm font-bold text-muted-foreground">+</span>
             <input
-              className={inputCls + " w-16 shrink-0 text-center"}
+              className={countInputCls}
               inputMode="numeric"
               placeholder="1"
               aria-label="No. of vehicles"
@@ -838,8 +846,9 @@ export function B2bItineraryEditor({
               }
             />
             <input
-              className={inputCls}
-              placeholder="e.g. SUV"
+              className={inputCls + " min-w-0 flex-1"}
+              placeholder="e.g. Innova Crysta"
+              list={VEHICLE_LIST_ID}
               aria-label="Vehicle"
               value={v.type}
               onChange={(e) =>

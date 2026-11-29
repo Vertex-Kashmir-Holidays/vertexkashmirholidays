@@ -4,6 +4,7 @@ import { prisma } from "@/lib/prisma";
 import { b2bLeadWhere } from "@/lib/b2b/leadScope";
 import { b2bRequestFieldsSchema } from "@/lib/b2b/requestSchema";
 import { canAgentDeleteB2bRequest } from "@/lib/b2b/requestStatus";
+import { sanitizePreferredHotelIds } from "@/lib/b2b/preferredHotels";
 
 export const dynamic = "force-dynamic";
 
@@ -21,6 +22,7 @@ const REQUEST_SELECT = {
   startDate: true,
   endDate: true,
   notes: true,
+  preferredHotelIds: true,
   status: true,
   createdById: true,
   createdAt: true,
@@ -97,6 +99,7 @@ export async function PATCH(req: NextRequest, { params }: Params) {
       startDate: data.startDate ? new Date(data.startDate) : null,
       endDate: data.endDate ? new Date(data.endDate) : null,
       notes: data.notes,
+      preferredHotelIds: await sanitizePreferredHotelIds(data.preferredHotelIds),
     },
     select: REQUEST_SELECT,
   });

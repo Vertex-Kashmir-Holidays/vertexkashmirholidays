@@ -10,6 +10,8 @@ import { nameField, phoneField } from "@/lib/leads/schema";
 // budget). Lead.name/phone are NOT NULL columns shared with normal leads, so
 // a guest name + guest contact number are required here too, exactly as any
 // other lead-creation path already requires — not a B2B-specific field.
+export const MAX_PREFERRED_HOTELS = 10;
+
 export const b2bRequestFieldsSchema = z.object({
   guestName: nameField,
   guestPhone: phoneField,
@@ -24,6 +26,9 @@ export const b2bRequestFieldsSchema = z.object({
   startDate: z.string().trim().max(40).optional(),
   endDate: z.string().trim().max(40).optional(),
   notes: z.string().trim().max(2000).optional(),
+  // Hotels the agent suggests (ids from /account/hotels). Omitted = unchanged
+  // on edit; filtered to showOnWebsite hotels server-side.
+  preferredHotelIds: z.array(z.string().trim().min(1).max(40)).max(MAX_PREFERRED_HOTELS).optional(),
 });
 
 export type B2bRequestFields = z.infer<typeof b2bRequestFieldsSchema>;

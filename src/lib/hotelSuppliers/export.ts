@@ -9,7 +9,7 @@
 // border) on write, which this export needs for bold, colored header rows
 // and a real table grid.
 import ExcelJS from "exceljs";
-import { HOTEL_DESTINATIONS, type HotelRate } from "./schema";
+import { HOTEL_DESTINATIONS, effectiveRate, type HotelRate } from "./schema";
 
 export interface HotelExportInput {
   hotelName: string;
@@ -60,7 +60,8 @@ function addHotelBlock(ws: ExcelJS.Worksheet, h: HotelExportInput) {
 
   ws.addRow(["Room Rates"]).getCell(1).font = { bold: true };
   styleHeaderRow(ws.addRow(["Room Type", "CP", "MAP"]));
-  for (const r of h.rate?.rooms ?? []) {
+  // Prices as quoted — with 18% GST added when the hotel's rates exclude it.
+  for (const r of effectiveRate(h.rate)?.rooms ?? []) {
     styleDataRow(ws.addRow([r.roomType, r.cp ?? "", r.map ?? ""]));
   }
 
