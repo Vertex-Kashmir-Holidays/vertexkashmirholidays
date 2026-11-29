@@ -5,6 +5,7 @@ import { prisma } from "@/lib/prisma";
 import { rateLimit, tooManyRequests } from "@/lib/ratelimit";
 import { b2bRequestCreateSchema } from "@/lib/b2b/requestSchema";
 import { b2bLeadWhere } from "@/lib/b2b/leadScope";
+import { sanitizePreferredHotelIds } from "@/lib/b2b/preferredHotels";
 
 export const dynamic = "force-dynamic";
 
@@ -20,6 +21,7 @@ const REQUEST_SELECT = {
   startDate: true,
   endDate: true,
   notes: true,
+  preferredHotelIds: true,
   status: true,
   createdById: true,
   createdAt: true,
@@ -99,6 +101,7 @@ export async function POST(req: NextRequest) {
       startDate: data.startDate ? new Date(data.startDate) : undefined,
       endDate: data.endDate ? new Date(data.endDate) : undefined,
       notes: data.notes,
+      preferredHotelIds: (await sanitizePreferredHotelIds(data.preferredHotelIds)) ?? [],
       b2bAgentId: session.user.id,
       // createdById left null — the agent submitted this themselves (see
       // Lead.createdById convention: null = self-submitted, set = staff

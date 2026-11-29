@@ -15,6 +15,7 @@ import { parseHotelChoices } from "@/lib/proposal/hotelChoices";
 import { B2bConvertAction } from "@/components/admin/b2b/B2bConvertAction";
 import { EditB2bRequestButton } from "@/components/admin/b2b/EditB2bRequestButton";
 import { DeleteB2bRequestButton } from "@/components/b2b/DeleteB2bRequestButton";
+import { getPreferredHotels } from "@/lib/b2b/preferredHotels";
 import { FollowUpB2bRequestButton } from "@/components/admin/b2b/FollowUpB2bRequestButton";
 import {
   CloseB2bRequestButton,
@@ -77,6 +78,7 @@ export default async function AdminB2bRequestDetailPage({
       startDate: true,
       endDate: true,
       notes: true,
+      preferredHotelIds: true,
       status: true,
       createdById: true,
       createdAt: true,
@@ -95,6 +97,7 @@ export default async function AdminB2bRequestDetailPage({
     },
   });
   if (!lead || lead.b2bAgentId === null) notFound();
+  const preferredHotels = await getPreferredHotels(lead.preferredHotelIds);
 
   const canManageItinerary = await can(role, "itinerary", "create");
   // Stays offering several hotels — the convert dialog asks which was confirmed.
@@ -250,6 +253,26 @@ export default async function AdminB2bRequestDetailPage({
             {lead.budget ? inr.format(lead.budget) : "Not specified"}
           </p>
         </div>
+        {preferredHotels.length > 0 && (
+          <div className="rounded-2xl border border-border bg-card p-4 shadow-sm sm:col-span-2 lg:col-span-3">
+            <p className="text-xs font-bold uppercase tracking-wide text-muted-foreground">
+              Suggested Hotels
+            </p>
+            <ul className="mt-1 space-y-0.5 text-sm text-foreground">
+              {preferredHotels.map((h) => (
+                <li key={h.id}>
+                  <Link
+                    href={`/admin/hotel-suppliers/${h.id}`}
+                    className="font-semibold text-foreground hover:text-primary hover:underline"
+                  >
+                    {h.hotelName}
+                  </Link>
+                  <span className="text-muted-foreground"> · {h.location}</span>
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
         {lead.notes && (
           <div className="rounded-2xl border border-border bg-card p-4 shadow-sm sm:col-span-2 lg:col-span-3">
             <p className="text-xs font-bold uppercase tracking-wide text-muted-foreground">

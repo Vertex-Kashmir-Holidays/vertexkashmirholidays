@@ -12,6 +12,7 @@ import {
   b2bDocumentUpdateSubject,
   b2bDocumentUpdateText,
   ADMIN_COPY,
+  siteUrl,
   type MailAttachment,
 } from "@/lib/mail";
 
@@ -200,5 +201,39 @@ export async function sendB2bRequestClosedEmail(
   } catch (err) {
     console.error("[b2b/notify] request closed email failed", err);
     return { delivered: false };
+  }
+}
+
+// ── Itinerary ready ─────────────────────────────────────────────────────────
+
+/** Tells the agent their request's itinerary is ready to download — sent on
+ *  the FIRST publish / first PDF upload only (republishes are push-only, so
+ *  agents aren't emailed on every small edit). Admin gets a copy. Never throws. */
+export async function sendB2bItineraryReadyEmail(
+  agentId: string,
+  request: { id: string; guestName: string },
+): Promise<void> {
+  try {
+    const agent = await prisma.user.findUnique({
+      where: { id: agentId },
+      select: { email: true, name: true, agencyName: true },
+    });
+    if (!agent?.email) return;
+    const subject = `Itinerary ready — ${request.guestName}`;
+    const message = [
+      `The itinerary for your B2B request for ${request.guestName} is ready.`,
+      `You can view and download it from your partner account:\n${siteUrl()}/account/requests/${request.id}`,
+      "If you would like any changes, simply reply to this email or message our team.",
+    ].join("\n\n");
+    const data = { contactName: contactNameOf(agent), subject, message };
+    await sendMail({
+      to: agent.email,
+      subject,
+      bcc: ADMIN_COPY,
+      html: b2bAnnouncementHtml(data),
+      text: b2bAnnouncementText(data),
+    });
+  } catch (err) {
+    console.error("[b2b/notify] itinerary ready email failed", err);
   }
 }

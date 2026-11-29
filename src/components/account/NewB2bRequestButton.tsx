@@ -9,9 +9,12 @@ import { B2bRequestForm } from "./B2bRequestForm";
 interface Props {
   label?: string;
   className?: string;
+  /** Hotels pre-selected from /account/hotels. */
+  initialHotelIds?: string[];
+  onCreated?: () => void;
 }
 
-export function NewB2bRequestButton({ label = "New Request", className }: Props) {
+export function NewB2bRequestButton({ label = "New Request", className, initialHotelIds, onCreated }: Props) {
   const [open, setOpen] = useState(false);
 
   return (
@@ -33,7 +36,14 @@ export function NewB2bRequestButton({ label = "New Request", className }: Props)
           <DialogHeader>
             <DialogTitle>New Package Request</DialogTitle>
           </DialogHeader>
-          <B2bRequestForm mode="create" onSuccess={() => setOpen(false)} />
+          <B2bRequestForm
+            mode="create"
+            initial={initialHotelIds ? { preferredHotelIds: initialHotelIds } : undefined}
+            onSuccess={() => {
+              setOpen(false);
+              onCreated?.();
+            }}
+          />
         </DialogContent>
       </Dialog>
     </>

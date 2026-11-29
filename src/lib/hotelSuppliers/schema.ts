@@ -96,6 +96,10 @@ export const EMPTY_ROOM_RATE_ROW: RoomRateRow = { roomType: "", ep: null, cp: nu
 const newRateShape = z.object({
   validTo: dateString,
   rooms: z.array(roomRateRowSchema).min(1),
+  // Do the entered prices already include GST? Missing (every hotel saved
+  // before this flag) counts as yes. When false, HOTEL_GST_RATE is added to
+  // every price wherever it's used — see effectiveRate().
+  gstIncluded: z.boolean().optional(),
 });
 
 // Legacy shape (pre room-table redesign): one flat EP/CP/MAP/AP + extraBed
@@ -162,13 +166,30 @@ function isAddonRoomType(roomType: string): boolean {
   return /extra|child|\bcnb\b|\bcwb\b|\bcwob\b/i.test(roomType);
 }
 
-// The cheapest real room's MAP rate — drives the "needs a rate request"
+/** GST added to a hotel's prices when they're entered without it. */
+export const HOTEL_GST_RATE = 0.18;
+
+/** False only when the hotel's prices were entered without GST. */
+export const isGstIncluded = (rate: HotelRate | null | undefined) => rate?.gstIncluded !== false;
+
+/**
+ * The rate with GST applied: as entered when the prices include GST,
+ * otherwise every EP/CP/MAP figure + 18% (rounded to the rupee). Use this,
+ * not the raw rate, wherever a price is shown, compared or exported.
+ */
+export function effectiveRate<T extends HotelRate | null | undefined>(rate: T): T {
+  if (!rate || isGstIncluded(rate)) return rate;
+  const add = (n: number | null) => (n == null ? null : Math.round(n * (1 + HOTEL_GST_RATE)));
+  return { ...rate, rooms: rate.rooms.map((r) => ({ ...r, ep: add(r.ep), cp: add(r.cp), map: add(r.map) })) };
+}
+
+// The cheapest real room's MAP rate (GST applied) — drives the "needs a rate request"
 // check and the price filter/sort (category classification uses
 // getDeluxeMapRate instead, below). Null when no non-addon room row has a
 // MAP figure yet.
 export function getMinMapRate(rate: HotelRate | null | undefined): number | null {
   if (!rate) return null;
-  const maps = rate.rooms
+  const maps = effectiveRate(rate).rooms
     .filter((r) => !isAddonRoomType(r.roomType))
     .map((r) => r.map)
     .filter((m): m is number => m != null);
@@ -182,7 +203,7 @@ export function getMinMapRate(rate: HotelRate | null | undefined): number | null
 // often. Null when the hotel has no such room row or it has no MAP figure.
 export function getDeluxeMapRate(rate: HotelRate | null | undefined): number | null {
   if (!rate) return null;
-  const room = rate.rooms.find((r) => r.roomType.toLowerCase().includes("deluxe"));
+  const room = effectiveRate(rate).rooms.find((r) => r.roomType.toLowerCase().includes("deluxe"));
   return room?.map ?? null;
 }
 

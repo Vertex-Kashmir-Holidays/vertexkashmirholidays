@@ -12,7 +12,13 @@
 //   - neutral — everything else (has the basics, just not flagged either way).
 import { MapPin, User, ListChecks } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { getMinMapRate, parseServices, type HotelData } from "@/lib/hotelSuppliers/schema";
+import {
+  effectiveRate,
+  getMinMapRate,
+  isGstIncluded,
+  parseServices,
+  type HotelData,
+} from "@/lib/hotelSuppliers/schema";
 
 function fmtMoney(n: number | null): string {
   return n == null ? "—" : `₹${n.toLocaleString("en-IN")}`;
@@ -37,7 +43,9 @@ export function HotelDetailsCard({
   /** Extra sections rendered inside the card, below the details grid. */
   children?: React.ReactNode;
 }) {
-  const rooms = data.rate?.rooms ?? [];
+  // Prices as quoted: + 18% GST when the hotel's rates were entered without it.
+  const rooms = effectiveRate(data.rate)?.rooms ?? [];
+  const gstAdded = !!data.rate && !isGstIncluded(data.rate);
   const services = parseServices(data.property.services);
   const hasEmail = !!data.property.email;
   const hasRate = getMinMapRate(data.rate) != null;
@@ -105,6 +113,11 @@ export function HotelDetailsCard({
                 ))}
               </tbody>
             </table>
+          )}
+          {rooms.length > 0 && (
+            <p className="mt-2 text-[11px] text-muted-foreground">
+              {gstAdded ? "Includes 18% GST added to the hotel's prices." : "Prices include GST."}
+            </p>
           )}
         </div>
 

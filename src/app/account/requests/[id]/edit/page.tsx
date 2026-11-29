@@ -44,6 +44,7 @@ export default async function EditB2bRequestPage({ params }: { params: Promise<{
       startDate: true,
       endDate: true,
       notes: true,
+      preferredHotelIds: true,
       locked: true,
     },
   });
@@ -79,6 +80,7 @@ export default async function EditB2bRequestPage({ params }: { params: Promise<{
             startDate: toDateInput(request.startDate),
             endDate: toDateInput(request.endDate),
             notes: request.notes ?? "",
+            preferredHotelIds: request.preferredHotelIds,
           }}
         />
       )}

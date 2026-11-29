@@ -19,6 +19,7 @@ import {
 import {
   HOTEL_DESTINATIONS,
   computeCategoryFromMap,
+  isGstIncluded,
   getDeluxeMapRate,
   type HotelData,
   type HotelRate,
@@ -76,6 +77,8 @@ export function EditHotelModal({ hotel, open, onOpenChange, onSave }: EditHotelM
   const [roomImage2Url, setRoomImage2Url] = useState(hotel.roomImage2Url ?? "");
   const [showOnWebsite, setShowOnWebsite] = useState(hotel.showOnWebsite);
   const [validTo, setValidTo] = useState(hotel.data.rate?.validTo ?? "");
+  // Ticked by default; unticked = 18% GST is added to these prices everywhere.
+  const [gstIncluded, setGstIncluded] = useState(isGstIncluded(hotel.data.rate));
   const [rows, setRows] = useState<RoomRateRowDraft[]>(
     hotel.data.rate?.rooms.length
       ? hotel.data.rate.rooms.map(roomToDraft)
@@ -101,6 +104,7 @@ export function EditHotelModal({ hotel, open, onOpenChange, onSave }: EditHotelM
     setRoomImage2Url(hotel.roomImage2Url ?? "");
     setShowOnWebsite(hotel.showOnWebsite);
     setValidTo(hotel.data.rate?.validTo ?? "");
+    setGstIncluded(isGstIncluded(hotel.data.rate));
     setRows(
       hotel.data.rate?.rooms.length
         ? hotel.data.rate.rooms.map(roomToDraft)
@@ -135,7 +139,7 @@ export function EditHotelModal({ hotel, open, onOpenChange, onSave }: EditHotelM
 
     setError(null);
     setSaving(true);
-    const rate: HotelRate = { validTo: validTo || null, rooms: parsedRows };
+    const rate: HotelRate = { validTo: validTo || null, rooms: parsedRows, gstIncluded };
     const category = computeCategoryFromMap(getDeluxeMapRate(rate));
     const data: HotelData = {
       ...hotel.data,
@@ -301,6 +305,19 @@ export function EditHotelModal({ hotel, open, onOpenChange, onSave }: EditHotelM
           <div className="border-t border-border pt-4">
             <div className="flex flex-wrap items-center justify-between gap-3 mb-2">
               <p className="text-sm font-bold text-foreground">Room Rates</p>
+              <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+              <label
+                className="flex items-center gap-2 text-xs font-bold text-muted-foreground cursor-pointer"
+                title="Untick when the hotel's prices exclude GST — 18% is then added to every price shown, compared and exported."
+              >
+                <input
+                  type="checkbox"
+                  checked={gstIncluded}
+                  onChange={(e) => setGstIncluded(e.target.checked)}
+                  className="cbx"
+                />
+                Prices include GST
+              </label>
               <div className="flex items-center gap-2">
                 <label className="text-xs font-bold text-muted-foreground">Valid Till</label>
                 <input
@@ -310,7 +327,14 @@ export function EditHotelModal({ hotel, open, onOpenChange, onSave }: EditHotelM
                   className="px-2 py-1.5 text-sm border border-border rounded-lg bg-card outline-none focus:ring-2 focus:ring-primary/25 focus:border-primary [color-scheme:light] dark:[color-scheme:dark]"
                 />
               </div>
+              </div>
             </div>
+            {!gstIncluded && (
+              <p className="mb-2 text-[11px] text-amber-600 dark:text-amber-400">
+                Enter the hotel&apos;s prices without GST — 18% is added to every price in Hotel Rates,
+                the category and the Excel export.
+              </p>
+            )}
             <div className="overflow-x-auto">
               <RoomRatesEditor rows={rows} onChange={setRows} />
             </div>

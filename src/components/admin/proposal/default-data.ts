@@ -499,11 +499,13 @@ export const DEFAULT_SINGLE_PROPOSAL_DATA: ProposalData = {
   transport: [
     {
       id: "tr-1",
-      vehicle: "Sedan",
+      // Left blank (was "Sedan" / "04 + driver") so a group never prints a
+      // Sedan nobody chose — pick from the vehicle suggestions.
+      vehicle: "",
       vehicleBudget: "",
       vehicleLuxury: "",
       count: "1",
-      seating: "04 + driver",
+      seating: "",
       usedFor: "Airport pick-up & drop, all sightseeing and inter-city transfers",
       duration: "06 Days",
     },

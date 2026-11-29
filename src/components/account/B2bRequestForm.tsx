@@ -7,6 +7,7 @@ import { Loader2 } from "lucide-react";
 import { parsePhoneNumber, type CountryCode } from "libphonenumber-js";
 import { PhoneInput } from "@/components/auth/PhoneInput";
 import { toE164 } from "@/lib/auth/validation";
+import { HotelSuggestPicker } from "./HotelSuggestPicker";
 
 const MIN_BUDGET = 20000;
 
@@ -21,6 +22,7 @@ interface FormState {
   startDate: string;
   endDate: string;
   notes: string;
+  preferredHotelIds: string[];
 }
 
 const EMPTY_FORM: FormState = {
@@ -34,6 +36,7 @@ const EMPTY_FORM: FormState = {
   startDate: "",
   endDate: "",
   notes: "",
+  preferredHotelIds: [],
 };
 
 // Splits a stored E.164 number back into country + national parts to pre-fill
@@ -109,6 +112,7 @@ export function B2bRequestForm({ mode, requestId, initial, onSuccess }: Props) {
             startDate: form.startDate || undefined,
             endDate: form.endDate || undefined,
             notes: form.notes || undefined,
+            preferredHotelIds: form.preferredHotelIds,
           }),
         },
       );
@@ -290,6 +294,14 @@ export function B2bRequestForm({ mode, requestId, initial, onSuccess }: Props) {
               className={inputClass}
               value={form.notes}
               onChange={(e) => setForm((f) => ({ ...f, notes: e.target.value }))}
+            />
+          </div>
+
+          <div>
+            <span className="text-xs font-semibold text-foreground">Suggested Hotels</span>
+            <HotelSuggestPicker
+              value={form.preferredHotelIds}
+              onChange={(ids) => setForm((f) => ({ ...f, preferredHotelIds: ids }))}
             />
           </div>
         </div>

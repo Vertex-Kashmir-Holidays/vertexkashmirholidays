@@ -326,10 +326,13 @@ export function HotelSuppliersClient({
 
     // Hotels we have given bookings to float to the top (most booked first),
     // then recommended ones — Array.prototype.sort is stable, so ties keep the
-    // ordering already established above.
+    // ordering already established above. Hotels with no price (no MAP rate)
+    // always go last, whatever their category, bookings or recommendation.
+    const hasPrice = (h: HotelSupplierRecord) => getMinMapRate(h.data.rate) != null;
     return sorted
       .sort((a, b) => (b.recommended ? 1 : 0) - (a.recommended ? 1 : 0))
-      .sort((a, b) => totalBookings(b) - totalBookings(a));
+      .sort((a, b) => totalBookings(b) - totalBookings(a))
+      .sort((a, b) => Number(hasPrice(b)) - Number(hasPrice(a)));
   }, [
     initialHotels,
     activeTab,

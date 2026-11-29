@@ -28,6 +28,7 @@ import { keepDateLabelsInSlots } from "@/lib/itinerary/dayReorder";
 import type { PdfTrustContent } from "@/lib/itinerary/pdfTrustContent";
 import type { PdfSocialLinks } from "@/lib/pdf/contact";
 import { genId, type ListItem, type CancelTier } from "@/types/itinerary";
+import { VEHICLE_LIST_ID, VehicleSuggestions } from "@/components/admin/VehicleSuggestions";
 import {
   type ProposalData,
   type ProposalDay,
@@ -1109,6 +1110,7 @@ export function ProposalEditor({
             <h2 className={greenHead}>
               {isMulti ? "Transportation — Vehicle per Option" : "Transportation"}
             </h2>
+            <VehicleSuggestions />
             <div
               className={`mt-6 hidden gap-x-3 px-3 sm:grid ${isMulti ? "grid-cols-4" : "grid-cols-5"}`}
             >
@@ -1137,6 +1139,7 @@ export function ProposalEditor({
                           value={row.vehicle}
                           onChange={(e) => updateTransportRow(row.id, "vehicle", e.target.value)}
                           placeholder="Sedan"
+                          list={VEHICLE_LIST_ID}
                           className={`${rowInput} text-sm font-bold`}
                         />
                       </div>

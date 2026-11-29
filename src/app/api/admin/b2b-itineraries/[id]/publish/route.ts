@@ -4,6 +4,7 @@ import { prisma } from "@/lib/prisma";
 import { requirePermission } from "@/lib/permissions";
 import { resolveB2bItineraryAccess } from "@/lib/itinerary/access";
 import { publishItinerary } from "@/lib/itinerary/publish";
+import { sendB2bItineraryReadyEmail } from "@/lib/b2b/notify";
 
 export const dynamic = "force-dynamic";
 
@@ -23,6 +24,7 @@ export async function POST(_req: NextRequest, { params }: Params) {
     where: { id },
     select: {
       locked: true,
+      publishedAt: true,
       lead: {
         select: {
           id: true,
@@ -54,5 +56,12 @@ export async function POST(_req: NextRequest, { params }: Params) {
     body: `${existing.lead.name} — your itinerary is ready to download.`,
     link: `/account/requests/${existing.lead.id}`,
   });
+  // Email only the first time — republishing after edits is push-only.
+  if (!existing.publishedAt) {
+    await sendB2bItineraryReadyEmail(existing.lead.b2bAgentId, {
+      id: existing.lead.id,
+      guestName: existing.lead.name,
+    });
+  }
   return NextResponse.json(result);
 }

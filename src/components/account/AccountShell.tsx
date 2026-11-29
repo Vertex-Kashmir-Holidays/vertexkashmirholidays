@@ -11,6 +11,7 @@ import {
   UserCircle,
   LogOut,
   ClipboardList,
+  BedDouble,
 } from "lucide-react";
 import { Logo } from "@/components/brand/Logo";
 import { ThemeToggle } from "@/components/ui/atoms/ThemeToggle";
@@ -34,6 +35,14 @@ const B2B_NAV_ITEM = {
   Icon: ClipboardList,
 };
 
+// B2B agents only — showOnWebsite hotels they can browse and suggest on a request.
+const B2B_HOTELS_ITEM = {
+  href: "/account/hotels",
+  label: "Hotels",
+  short: "Hotels",
+  Icon: BedDouble,
+};
+
 interface AccountShellProps {
   children: React.ReactNode;
   userName: string;
@@ -50,7 +59,11 @@ export function AccountShell({
   agencyDocs = [],
 }: AccountShellProps) {
   const pathname = usePathname();
-  const NAV = isB2bAgent ? [BASE_NAV[0], B2B_NAV_ITEM, ...BASE_NAV.slice(1)] : BASE_NAV;
+  const NAV = isB2bAgent
+    ? [BASE_NAV[0], B2B_NAV_ITEM, B2B_HOTELS_ITEM, ...BASE_NAV.slice(1)]
+    : BASE_NAV;
+  // Seven tabs don't fit a phone's bottom bar — agents keep Reviews on desktop only.
+  const MOBILE_NAV = isB2bAgent ? NAV.filter((n) => n.href !== "/account/reviews") : NAV;
 
   return (
     <div className="min-h-screen bg-background">
@@ -121,7 +134,7 @@ export function AccountShell({
       {/* Bottom tab bar — mobile only */}
       <nav className="fixed inset-x-0 bottom-0 z-40 border-t border-border bg-card pb-[env(safe-area-inset-bottom)] shadow-[0_-2px_12px_rgba(0,0,0,0.05)] lg:hidden">
         <div className="mx-auto flex max-w-md">
-          {NAV.map(({ href, short, Icon }) => {
+          {MOBILE_NAV.map(({ href, short, Icon }) => {
             const isActive = pathname === href;
             return (
               <Link
