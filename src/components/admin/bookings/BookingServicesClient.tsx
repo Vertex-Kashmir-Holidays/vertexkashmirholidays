@@ -37,6 +37,7 @@ import { isValidPhone, PHONE_MESSAGE } from "@/lib/auth/validation";
 import { hotelPaymentSummary } from "@/lib/bookings/hotelPayments";
 import { HotelPaymentDialog, type HotelPaymentResult } from "@/components/admin/bookings/HotelPaymentDialog";
 import { HotelCancelDialog } from "@/components/admin/bookings/HotelCancelDialog";
+import { VEHICLE_LIST_ID, VehicleSuggestions } from "@/components/admin/VehicleSuggestions";
 
 type Kind = "HOTEL" | "TRANSPORT" | "ACTIVITY" | "OTHER";
 
@@ -568,6 +569,7 @@ export function BookingServicesClient({
 
   return (
     <div className="space-y-5">
+      <VehicleSuggestions />
       <datalist id={HOTEL_DATALIST_ID}>
         {hotelOptions.map((h) => (
           <option key={h.id} value={h.name}>
@@ -2097,7 +2099,15 @@ function ServiceRow({
         ) : (
           <input
             type={f.type}
-            list={record.kind === "HOTEL" && f.key === "name" ? HOTEL_DATALIST_ID : undefined}
+            list={
+              f.key !== "name"
+                ? undefined
+                : record.kind === "HOTEL"
+                  ? HOTEL_DATALIST_ID
+                  : record.kind === "TRANSPORT"
+                    ? VEHICLE_LIST_ID
+                    : undefined
+            }
             value={form[f.key]}
             onChange={(e) => {
               const value = e.target.value;

@@ -26,7 +26,8 @@ import { PrismaClient } from "@prisma/client";
 import { applyWatermark, ensureCloudinaryConfig } from "@/lib/storage";
 
 const PHOTOS = ["main", "room-1", "room-2"] as const;
-type Entry = { id: string; main: string; "room-1": string; "room-2": string };
+// room-2 is optional: some hotels only have a cover and one room photo.
+type Entry = { id: string; main: string; "room-1": string; "room-2"?: string };
 
 const [mode, city] = process.argv.slice(2);
 const force = process.argv.includes("--force");
@@ -67,7 +68,7 @@ async function upload() {
   let uploaded = 0;
   for (const slug of slugs) {
     const files = PHOTOS.map((p) => path.join(cityDir, slug, `${p}.jpg`));
-    if (!files.every((f) => existsSync(f))) continue; // no photos yet
+    if (!existsSync(files[0]) || !existsSync(files[1])) continue; // no photos yet
     if (manifest[slug] && !force) {
       console.log(`skip  ${slug} (already uploaded)`);
       continue;
@@ -78,6 +79,7 @@ async function upload() {
     }
     const entry = { id: ids[slug] } as Entry;
     for (const [i, photo] of PHOTOS.entries()) {
+      if (!existsSync(files[i])) continue; // optional room-2
       const webp = await sharp(await readFile(files[i]))
         .rotate()
         .resize({ width: 1600, withoutEnlargement: true })
@@ -104,7 +106,7 @@ async function apply() {
   for (const [slug, e] of Object.entries(manifest)) {
     const res = await prisma.hotelSupplier.updateMany({
       where: { id: e.id },
-      data: { coverImageUrl: e.main, roomImageUrl: e["room-1"], roomImage2Url: e["room-2"] },
+      data: { coverImageUrl: e.main, roomImageUrl: e["room-1"], roomImage2Url: e["room-2"] ?? null },
     });
     if (res.count) updated++;
     else missing.push(slug);
