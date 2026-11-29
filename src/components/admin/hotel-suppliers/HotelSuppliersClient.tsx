@@ -170,7 +170,7 @@ export function HotelSuppliersClient({
   const [emailFilter, setEmailFilter] = useState<TriState>("ALL");
   const [bookedFilter, setBookedFilter] = useState<TriState>("ALL");
   const [priceRange, setPriceRange] = useState<[number, number] | null>(null);
-  const [sortMode, setSortMode] = useState<SortMode>("category");
+  const [sortMode, setSortMode] = useState<SortMode>("price-asc");
   // Phones only: the dropdowns + price slider stay folded behind the filter
   // icon. From md up they're always shown and this flag is ignored.
   const [filtersOpen, setFiltersOpen] = useState(false);
@@ -324,10 +324,16 @@ export function HotelSuppliersClient({
       });
     }
 
-    // Hotels we have given bookings to float to the top (most booked first),
-    // then recommended ones — Array.prototype.sort is stable, so ties keep the
-    // ordering already established above. Hotels with no price (no MAP rate)
-    // always go last, whatever their category, bookings or recommendation.
+    // Price and rating sorts are exactly what they say (no-price / no-rating
+    // hotels already last) — floating booked/recommended hotels on top broke
+    // the Low → High order.
+    if (sortMode !== "category") return sorted;
+
+    // Category view: hotels we have given bookings to float to the top (most
+    // booked first), then recommended ones — Array.prototype.sort is stable, so
+    // ties keep the ordering already established above. Hotels with no price
+    // (no MAP rate) always go last, whatever their category, bookings or
+    // recommendation.
     const hasPrice = (h: HotelSupplierRecord) => getMinMapRate(h.data.rate) != null;
     return sorted
       .sort((a, b) => (b.recommended ? 1 : 0) - (a.recommended ? 1 : 0))

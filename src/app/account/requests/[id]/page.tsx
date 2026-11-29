@@ -10,6 +10,7 @@ import { B2bItineraryDownloadButton } from "@/components/account/B2bItineraryDow
 import { ManualItineraryLink } from "@/components/account/ManualItineraryLink";
 import { DeleteB2bRequestButton } from "@/components/b2b/DeleteB2bRequestButton";
 import { getPreferredHotels } from "@/lib/b2b/preferredHotels";
+import { SuggestedHotelsCard } from "@/components/b2b/SuggestedHotelsCard";
 
 export const metadata: Metadata = { title: "Request Details" };
 export const dynamic = "force-dynamic";
@@ -140,21 +141,7 @@ export default async function AccountRequestDetailPage({
             {request.budget ? inr.format(request.budget) : "Not specified"}
           </p>
         </div>
-        {preferredHotels.length > 0 && (
-          <div className="rounded-2xl border border-border bg-card p-4 shadow-sm sm:col-span-2 lg:col-span-3">
-            <p className="text-xs font-bold uppercase tracking-wide text-muted-foreground">
-              Suggested Hotels
-            </p>
-            <ul className="mt-1 space-y-0.5 text-sm text-foreground">
-              {preferredHotels.map((h) => (
-                <li key={h.id}>
-                  <span className="font-semibold">{h.hotelName}</span>
-                  <span className="text-muted-foreground"> · {h.location}</span>
-                </li>
-              ))}
-            </ul>
-          </div>
-        )}
+        <SuggestedHotelsCard hotels={preferredHotels} />
         {request.notes && (
           <div className="rounded-2xl border border-border bg-card p-4 shadow-sm sm:col-span-2 lg:col-span-3">
             <p className="text-xs font-bold uppercase tracking-wide text-muted-foreground">
