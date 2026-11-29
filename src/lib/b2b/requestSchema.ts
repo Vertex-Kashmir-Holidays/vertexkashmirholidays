@@ -12,7 +12,15 @@ import { nameField, phoneField } from "@/lib/leads/schema";
 // other lead-creation path already requires — not a B2B-specific field.
 export const MAX_PREFERRED_HOTELS = 10;
 
-export const b2bRequestFieldsSchema = z.object({
+// Minimum expected budget: ₹25,000 for 2 travellers, i.e. ₹12,500 per adult
+// (Pax), never below the 2-person minimum. Children aren't counted.
+export const B2B_MIN_BUDGET_PER_PERSON = 12500;
+export function minB2bBudget(pax: number | string | null | undefined): number {
+  const n = Math.floor(Number(pax));
+  return B2B_MIN_BUDGET_PER_PERSON * Math.max(2, Number.isFinite(n) ? n : 2);
+}
+
+const b2bRequestBaseSchema = z.object({
   guestName: nameField,
   guestPhone: phoneField,
   days: z.coerce.number().int().positive().max(60).optional(),
@@ -20,9 +28,7 @@ export const b2bRequestFieldsSchema = z.object({
   children: z.coerce.number().int().min(0).max(20).optional(),
   rooms: z.coerce.number().int().positive().max(20).optional(),
   // Expected budget is mandatory on every B2B request (agent + CRM).
-  budget: z.coerce
-    .number({ error: "Please enter the expected budget." })
-    .min(20000, "Minimum budget is ₹20,000."),
+  budget: z.coerce.number({ error: "Please enter the expected budget." }),
   startDate: z.string().trim().max(40).optional(),
   endDate: z.string().trim().max(40).optional(),
   notes: z.string().trim().max(2000).optional(),
@@ -30,6 +36,20 @@ export const b2bRequestFieldsSchema = z.object({
   // on edit; filtered to showOnWebsite hotels server-side.
   preferredHotelIds: z.array(z.string().trim().min(1).max(40)).max(MAX_PREFERRED_HOTELS).optional(),
 });
+
+// Budget floor depends on pax, so it's checked across fields.
+function checkMinBudget(v: { pax?: number; budget: number }, ctx: z.RefinementCtx) {
+  const min = minB2bBudget(v.pax);
+  if (v.budget < min) {
+    ctx.addIssue({
+      code: "custom",
+      path: ["budget"],
+      message: `Minimum budget is ₹${min.toLocaleString("en-IN")} for ${Math.max(2, v.pax ?? 2)} travellers.`,
+    });
+  }
+}
+
+export const b2bRequestFieldsSchema = b2bRequestBaseSchema.superRefine(checkMinBudget);
 
 export type B2bRequestFields = z.infer<typeof b2bRequestFieldsSchema>;
 
@@ -39,6 +59,6 @@ export type B2bRequestFields = z.infer<typeof b2bRequestFieldsSchema>;
 export const b2bRequestCreateSchema = b2bRequestFieldsSchema;
 
 // CRM create-on-behalf — additionally requires the target agent's User id.
-export const b2bRequestAdminCreateSchema = b2bRequestFieldsSchema.extend({
-  agentId: z.string().min(1, "Select a B2B agent."),
-});
+export const b2bRequestAdminCreateSchema = b2bRequestBaseSchema
+  .extend({ agentId: z.string().min(1, "Select a B2B agent.") })
+  .superRefine(checkMinBudget);

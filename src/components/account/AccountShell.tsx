@@ -16,6 +16,8 @@ import {
 import { Logo } from "@/components/brand/Logo";
 import { ThemeToggle } from "@/components/ui/atoms/ThemeToggle";
 import { AgencyDocsCard, type AgencyDocItem } from "@/components/account/AgencyDocsCard";
+import { AccountFooter } from "@/components/account/AccountFooter";
+import type { FooterSettings } from "@/components/layout/Footer";
 import { cn } from "@/lib/utils";
 
 const BASE_NAV = [
@@ -49,6 +51,7 @@ interface AccountShellProps {
   userEmail: string;
   isB2bAgent?: boolean;
   agencyDocs?: AgencyDocItem[];
+  footerSettings?: FooterSettings | null;
 }
 
 export function AccountShell({
@@ -57,6 +60,7 @@ export function AccountShell({
   userEmail,
   isB2bAgent = false,
   agencyDocs = [],
+  footerSettings = null,
 }: AccountShellProps) {
   const pathname = usePathname();
   const NAV = isB2bAgent
@@ -92,7 +96,7 @@ export function AccountShell({
 
       <div
         className={cn(
-          "mx-auto grid max-w-[1600px] gap-6 px-4 pb-24 pt-6 lg:px-4 lg:pb-6",
+          "mx-auto grid max-w-[1600px] gap-6 px-4 pb-8 pt-6 lg:px-4",
           isB2bAgent ? "lg:grid-cols-[220px_1fr_340px]" : "lg:grid-cols-[220px_1fr]",
         )}
       >
@@ -129,6 +133,11 @@ export function AccountShell({
             <AgencyDocsCard docs={agencyDocs} />
           </aside>
         )}
+      </div>
+
+      {/* Footer — extra bottom space on mobile so the tab bar never covers it */}
+      <div className="pb-[calc(4.5rem+env(safe-area-inset-bottom))] lg:pb-0">
+        <AccountFooter settings={footerSettings} isB2bAgent={isB2bAgent} />
       </div>
 
       {/* Bottom tab bar — mobile only */}

@@ -9,6 +9,7 @@ import { AccountShell } from "@/components/account/AccountShell";
 import { ThemeProvider } from "@/components/providers/ThemeProvider";
 import { OfflineBanner } from "@/components/layout/OfflineBanner";
 import { agentVisibleDocsWhere } from "@/lib/docs/upload";
+import { getSiteSettings } from "@/lib/siteSettings";
 
 // Belt-and-suspenders on top of robots.ts's `disallow: "/account/"` — see
 // src/app/admin/layout.tsx for the identical rationale.
@@ -54,6 +55,8 @@ export default async function AccountLayout({ children }: { children: React.Reac
       })
     : [];
 
+  const siteSettings = await getSiteSettings();
+
   // SessionProvider lets client components (e.g. the forced password-change form)
   // call useSession().update() to refresh the JWT after a server-side change.
   return (
@@ -70,6 +73,7 @@ export default async function AccountLayout({ children }: { children: React.Reac
           userEmail={session.user.email ?? ""}
           isB2bAgent={isB2bAgent}
           agencyDocs={agencyDocs}
+          footerSettings={siteSettings}
         >
           {children}
         </AccountShell>

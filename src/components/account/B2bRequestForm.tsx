@@ -7,9 +7,9 @@ import { Loader2 } from "lucide-react";
 import { parsePhoneNumber, type CountryCode } from "libphonenumber-js";
 import { PhoneInput } from "@/components/auth/PhoneInput";
 import { toE164 } from "@/lib/auth/validation";
+import { minB2bBudget } from "@/lib/b2b/requestSchema";
 import { HotelSuggestPicker } from "./HotelSuggestPicker";
 
-const MIN_BUDGET = 20000;
 
 interface FormState {
   guestName: string;
@@ -77,6 +77,8 @@ export function B2bRequestForm({ mode, requestId, initial, onSuccess }: Props) {
     setForm((f) => ({ ...f, guestPhone: e164 ?? nextNational }));
   }
 
+  const minBudget = minB2bBudget(form.pax);
+
   async function onSubmit(e: React.FormEvent) {
     e.preventDefault();
     setError(null);
@@ -89,8 +91,8 @@ export function B2bRequestForm({ mode, requestId, initial, onSuccess }: Props) {
       setError("Please enter the expected budget.");
       return;
     }
-    if (Number(form.budget) < MIN_BUDGET) {
-      setError(`Minimum budget is ₹${MIN_BUDGET.toLocaleString("en-IN")}.`);
+    if (Number(form.budget) < minBudget) {
+      setError(`Minimum budget is ₹${minBudget.toLocaleString("en-IN")} for ${Math.max(2, Number(form.pax) || 2)} travellers.`);
       return;
     }
 
@@ -234,14 +236,15 @@ export function B2bRequestForm({ mode, requestId, initial, onSuccess }: Props) {
             </div>
             <div>
               <label className="text-xs font-semibold text-foreground" htmlFor="rf-budget">
-                Expected Budget (₹, min 20,000) <span className="text-rose-500">*</span>
+                Expected Budget (₹, min {minBudget.toLocaleString("en-IN")}){" "}
+                <span className="text-rose-500">*</span>
               </label>
               <input
                 id="rf-budget"
                 type="number"
                 required
-                min={MIN_BUDGET}
-                step={1000}
+                min={minBudget}
+                step={500}
                 className={inputClass}
                 value={form.budget}
                 onChange={(e) => setForm((f) => ({ ...f, budget: e.target.value }))}
