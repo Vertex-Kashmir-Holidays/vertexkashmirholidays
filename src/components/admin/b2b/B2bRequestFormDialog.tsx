@@ -5,6 +5,7 @@
 // an existing one (EditB2bRequestButton), so the two can never drift apart.
 import { useEffect, useState } from "react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/organisms/dialog";
+import { minB2bBudget } from "@/lib/b2b/requestSchema";
 
 const inputCls =
   "w-full px-3 py-2 text-sm border border-border rounded-xl focus:outline-none focus:ring-2 focus:ring-primary/25 focus:border-primary transition bg-card";
@@ -168,13 +169,14 @@ export function B2bRequestFormDialog({ open, onOpenChange, title, submitLabel, i
             </div>
             <div>
               <label className="text-xs font-semibold text-foreground">
-                Expected Budget (₹, min 20,000) <span className="text-rose-500">*</span>
+                Expected Budget (₹, min {minB2bBudget(form.pax).toLocaleString("en-IN")}){" "}
+                <span className="text-rose-500">*</span>
               </label>
               <input
                 type="number"
                 required
-                min={20000}
-                step={1000}
+                min={minB2bBudget(form.pax)}
+                step={500}
                 className={inputCls + " mt-1"}
                 value={form.budget}
                 onChange={(e) => setForm((f) => ({ ...f, budget: e.target.value }))}
