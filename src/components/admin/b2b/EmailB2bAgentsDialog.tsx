@@ -8,6 +8,7 @@ import {
   B2B_ATTACHMENT_MAX_BYTES,
   B2B_ATTACHMENT_TYPES,
   B2B_MESSAGE_TEMPLATES,
+  type B2bMessageTemplate,
 } from "@/lib/b2b/communication";
 import {
   Dialog,
@@ -63,8 +64,26 @@ export function EmailB2bAgentsDialog({
   // WhatsApp: one prefilled chat per agent, opened by staff one at a time.
   const [waChats, setWaChats] = useState<{ id: string; label: string; href: string | null }[] | null>(null);
 
+  // Templates built from live data (e.g. "Updated package rates" from the
+  // active rate card) — loaded when the dialog opens, listed first.
+  const [liveTemplates, setLiveTemplates] = useState<B2bMessageTemplate[]>([]);
+  useEffect(() => {
+    if (!open) return;
+    let cancelled = false;
+    fetch("/api/admin/b2b-agents/templates")
+      .then((r) => (r.ok ? r.json() : { templates: [] }))
+      .then((d: { templates?: B2bMessageTemplate[] }) => {
+        if (!cancelled) setLiveTemplates(d.templates ?? []);
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, [open]);
+  const templates = [...liveTemplates, ...B2B_MESSAGE_TEMPLATES];
+
   function applyTemplate(key: string) {
-    const t = B2B_MESSAGE_TEMPLATES.find((x) => x.key === key);
+    const t = templates.find((x) => x.key === key);
     if (!t) return;
     setSubject(t.subject);
     setMessage(t.message);
@@ -292,7 +311,7 @@ export function EmailB2bAgentsDialog({
               onChange={(e) => applyTemplate(e.target.value)}
             >
               <option value="">Blank message</option>
-              {B2B_MESSAGE_TEMPLATES.map((t) => (
+              {templates.map((t) => (
                 <option key={t.key} value={t.key}>
                   {t.label}
                 </option>

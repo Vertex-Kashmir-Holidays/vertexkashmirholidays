@@ -6,10 +6,12 @@ import { cn } from "@/lib/utils";
 import {
   PACKAGE_COLUMNS,
   costFromBuildUp,
+  extraNight,
   formatInr,
-  gstOn,
-  priceFromCost,
+  gstIn,
+  profitOf,
   stayRate,
+  tierRowPrices,
   type PackageSet,
   type RateCardData,
   type RateCardTier,
@@ -19,6 +21,13 @@ import { AddRowButton, AmountInput, RowActions, cellCls, moveItem, replaceAt } f
 /** Rendered once by RateCardEditor so every tier's location input shares it. */
 export const LOCATIONS_LIST_ID = "rate-card-locations";
 
+/** Hotel Partners records a rate-card hotel can be linked to (photo + Google link for agents). */
+export interface SupplierOption {
+  id: string;
+  hotelName: string;
+  destination: string;
+}
+
 interface Props {
   tier: RateCardTier;
   index: number;
@@ -27,6 +36,7 @@ interface Props {
   gstPercent: number;
   /** The whole card — for the cost build-up (basis, cab, activities, union cab). */
   card: RateCardData;
+  suppliers: SupplierOption[];
   warningCount: number;
   open: boolean;
   onToggle: () => void;
@@ -42,6 +52,7 @@ export function TierEditor({
   minProfit,
   gstPercent,
   card,
+  suppliers,
   warningCount,
   open,
   onToggle,
@@ -58,6 +69,7 @@ export function TierEditor({
   const splitNights = tier.stay.reduce((n, s) => n + s.nights, 0);
   const tierLocations = [...new Set(tier.hotels.map((h) => h.location.trim()).filter(Boolean))];
   const setStay = (stay: RateCardTier["stay"]) => onChange({ ...tier, stay });
+  const night = extraNight(tier, card);
 
   return (
     <div className="rounded-2xl border border-border">
@@ -198,20 +210,20 @@ export function TierEditor({
                 </tr>
                 {(["b2b", "customer"] as const).map((row) => {
                   const rowLabel = row === "b2b" ? "B2B" : "Customer";
-                  const profit = minProfit[row];
-                  const cell = (key: keyof PackageSet, value: (cost: number) => number) => {
-                    const c0 = cost[key];
-                    return c0 > 0 ? formatInr(value(c0)) : "—";
-                  };
+                  const fixed = tier.basePrice[row];
+                  const prices = tierRowPrices(tier, cost, row, { minProfit, gstPercent });
+                  const cell = (key: keyof PackageSet, value: (price: number, cost: number) => number) =>
+                    cost[key] > 0 ? formatInr(value(prices[key], cost[key])) : "—";
                   return (
                     <Fragment key={row}>
                       <tr className="border-t border-dashed border-border text-[12px]">
                         <td className="pt-2 pb-1 pr-2 text-muted-foreground">
-                          {rowLabel} profit <span className="ml-1">(+{formatInr(profit)})</span>
+                          {rowLabel} profit{" "}
+                          <span className="ml-1">{fixed != null ? "(fixed price)" : `(+${formatInr(minProfit[row])})`}</span>
                         </td>
                         {PACKAGE_COLUMNS.map((c) => (
                           <td key={c.key} className="px-3 pt-2 pb-1 text-right tabular-nums text-foreground/80">
-                            {cell(c.key, (cost) => cost + profit)}
+                            {cell(c.key, (price, colCost) => profitOf(price, colCost, gstPercent))}
                           </td>
                         ))}
                       </tr>
@@ -221,7 +233,7 @@ export function TierEditor({
                         </td>
                         {PACKAGE_COLUMNS.map((c) => (
                           <td key={c.key} className="px-3 py-1 text-right tabular-nums text-muted-foreground">
-                            {cell(c.key, (cost) => gstOn(cost, profit, gstPercent))}
+                            {cell(c.key, (price) => gstIn(price, gstPercent))}
                           </td>
                         ))}
                       </tr>
@@ -237,7 +249,7 @@ export function TierEditor({
                               title={colCost > 0 ? undefined : "Enter the cost to calculate this price"}
                             >
                               {colCost > 0 ? (
-                                formatInr(priceFromCost(colCost, profit, gstPercent))
+                                formatInr(prices[c.key])
                               ) : (
                                 <span className="font-normal text-muted-foreground">
                                   {stored > 0 ? `${formatInr(stored)} · set cost` : "—"}
@@ -254,6 +266,43 @@ export function TierEditor({
             </table>
           </div>
 
+          {/* Extra / fewer night — calculated, same for B2B and customer */}
+          <p className="text-[12px] text-muted-foreground">
+            <span className="font-semibold text-foreground">Extra night:</span>{" "}
+            {night ? (
+              <>
+                +{formatInr(night.price)} per night for {card.basis.pax}, B2B &amp; customer ({night.location} hotel +{" "}
+                {card.costBuild.vehicle} day {formatInr(night.cost)} + {gstPercent}% GST, rounded up) · one night less −
+                {formatInr(night.price)}
+              </>
+            ) : (
+              "set the night split and hotel rates to calculate it."
+            )}
+          </p>
+
+          {/* Fixed base price — e.g. a price already advertised */}
+          <div className="flex flex-wrap items-end gap-3 rounded-xl border border-dashed border-border p-3">
+            <p className="w-full text-xs font-bold text-foreground">
+              Fixed Base price{" "}
+              <span className="font-medium text-muted-foreground">
+                (optional, incl. GST — e.g. a price used in an ad; leave blank to use cost + profit)
+              </span>
+            </p>
+            {(["b2b", "customer"] as const).map((row) => (
+              <div key={row} className="w-40">
+                <label className="mb-1 block text-[12px] font-semibold text-muted-foreground">
+                  {row === "b2b" ? "B2B" : "Customer"}
+                </label>
+                <AmountInput
+                  ariaLabel={`fixed ${row} base price`}
+                  value={tier.basePrice[row]}
+                  nullable
+                  onChange={(v) => onChange({ ...tier, basePrice: { ...tier.basePrice, [row]: v } })}
+                />
+              </div>
+            ))}
+          </div>
+
           {/* Hotels */}
           <div className="space-y-2">
             <p className="text-xs font-bold text-foreground">Hotels</p>
@@ -263,7 +312,7 @@ export function TierEditor({
               </p>
             ) : (
               <div className="overflow-x-auto">
-                <table className="w-full min-w-[800px] text-sm">
+                <table className="w-full min-w-[1000px] text-sm">
                   <thead>
                     <tr className="text-[12px] text-muted-foreground">
                       <th className="py-1.5 pr-1 text-left font-semibold">Location</th>
@@ -274,6 +323,9 @@ export function TierEditor({
                         CNB (6–12 yrs)
                       </th>
                       <th className="px-1 py-1.5 text-right font-semibold">Family room</th>
+                      <th className="px-1 py-1.5 text-left font-semibold" title="Shows B2B agents the hotel's photo and Google link">
+                        Hotel Partners link
+                      </th>
                       <th className="w-24" />
                     </tr>
                   </thead>
@@ -331,6 +383,21 @@ export function TierEditor({
                               onChange={(v) => setHotel({ familyRoom: v })}
                             />
                           </td>
+                          <td className="w-52 px-1 py-1">
+                            <select
+                              value={hotel.supplierId ?? ""}
+                              onChange={(e) => setHotel({ supplierId: e.target.value || null })}
+                              className={cn(cellCls, !hotel.supplierId && "text-muted-foreground")}
+                              aria-label="Hotel Partners link"
+                            >
+                              <option value="">Not linked</option>
+                              {suppliers.map((o) => (
+                                <option key={o.id} value={o.id}>
+                                  {o.hotelName} — {o.destination}
+                                </option>
+                              ))}
+                            </select>
+                          </td>
                           <td className="py-1 pl-1">
                             <RowActions
                               index={i}
@@ -360,6 +427,7 @@ export function TierEditor({
                       extraBed: tier.hotels.at(-1)?.extraBed ?? null,
                       childNoBed: tier.hotels.at(-1)?.childNoBed ?? null,
                       familyRoom: null,
+                      supplierId: null,
                     },
                   ],
                 })

@@ -27,7 +27,7 @@ export default async function AdminBookingsPage() {
   // page/search/filter change is handled client-side via /api/bookings,
   // the same already-existing paginated endpoint, instead of the previous
   // approach of loading (and silently capping at) the first 100 rows.
-  const [rows, totalCount, cardStats] = await Promise.all([
+  const [rows, totalCount, cardStats, converters] = await Promise.all([
     prisma.booking.findMany({
       where,
       orderBy: { createdAt: "desc" },
@@ -54,6 +54,15 @@ export default async function AdminBookingsPage() {
     }),
     prisma.booking.count({ where }),
     getBookingCardStats(role, userId),
+    // "Converted by" filter choices — staff assigned to a lead that became a
+    // booking. Admins only (a salesperson only ever sees their own).
+    isAdmin
+      ? prisma.user.findMany({
+          where: { leadsAssigned: { some: { bookingId: { not: null } } } },
+          orderBy: { name: "asc" },
+          select: { id: true, name: true, email: true },
+        })
+      : Promise.resolve([]),
   ]);
 
   // Derive payment status (Pending/Partial/Full) per booking from its ledger so
@@ -83,6 +92,7 @@ export default async function AdminBookingsPage() {
       canDelete={canDelete}
       isAdmin={isAdmin}
       cardStats={cardStats}
+      staffOptions={converters.map((u) => ({ id: u.id, name: u.name ?? u.email }))}
     />
   );
 }

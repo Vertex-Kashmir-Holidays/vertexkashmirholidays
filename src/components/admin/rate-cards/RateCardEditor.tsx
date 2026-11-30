@@ -30,7 +30,7 @@ import {
   moveItem,
   replaceAt,
 } from "./fields";
-import { LOCATIONS_LIST_ID, TierEditor } from "./TierEditor";
+import { LOCATIONS_LIST_ID, TierEditor, type SupplierOption } from "./TierEditor";
 import { RevisionsPanel } from "./RevisionsPanel";
 
 export interface RateCardEditorProps {
@@ -42,6 +42,7 @@ export interface RateCardEditorProps {
   meta: RateCardMeta;
   data: RateCardData;
   canDuplicate: boolean;
+  suppliers: SupplierOption[];
 }
 
 const DEFAULT_LOCATIONS = ["Srinagar", "Pahalgam", "Gulmarg", "Sonamarg", "Dal Lake"];
@@ -70,6 +71,7 @@ function newTier(existing: RateCardTier[]): RateCardTier {
     packages: { b2b: { ...zero }, customer: { ...zero } },
     cost: { ...zero },
     stay: [],
+    basePrice: { b2b: null, customer: null },
   };
 }
 
@@ -410,6 +412,7 @@ export function RateCardEditor(props: RateCardEditorProps) {
               minProfit={data.minProfit}
               gstPercent={data.gstPercent}
               card={data}
+              suppliers={props.suppliers}
               warningCount={warnings.filter((w) => w.tierKey === tier.key).length}
               open={openTier === tier.key}
               onToggle={() => setOpenTier((k) => (k === tier.key ? null : tier.key))}

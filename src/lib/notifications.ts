@@ -254,3 +254,20 @@ export async function notifyLeadUnassigned(
     console.error("[notifications] lead-unassigned email failed", err);
   }
 }
+
+/** Admins only: the rate card B2B agents could see has passed its end date and
+ *  is no longer shown to them — review and publish the next rates. */
+export async function notifyRateCardExpired(card: { id: string; name: string; endDate: string }): Promise<void> {
+  const ended = new Date(`${card.endDate}T00:00:00.000Z`).toLocaleDateString("en-IN", {
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+    timeZone: "UTC",
+  });
+  await notifyAdmins({
+    type: "RATE_CARD_EXPIRED",
+    title: "B2B package rates expired",
+    body: `${card.name} ended on ${ended} — agents no longer see package rates. Review and publish the next rates.`,
+    link: `/admin/rate-cards/${card.id}`,
+  });
+}

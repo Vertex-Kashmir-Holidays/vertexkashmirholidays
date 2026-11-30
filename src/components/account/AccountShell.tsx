@@ -12,6 +12,7 @@ import {
   LogOut,
   ClipboardList,
   BedDouble,
+  Tags,
 } from "lucide-react";
 import { Logo } from "@/components/brand/Logo";
 import { ThemeToggle } from "@/components/ui/atoms/ThemeToggle";
@@ -45,6 +46,15 @@ const B2B_HOTELS_ITEM = {
   Icon: BedDouble,
 };
 
+// Active B2B agents only, and only while a rate card is switched on for them
+// (src/lib/rateCards/b2b.ts → hasB2bRateCard).
+const B2B_RATES_ITEM = {
+  href: "/account/package-rates",
+  label: "Package Rates",
+  short: "Rates",
+  Icon: Tags,
+};
+
 interface AccountShellProps {
   children: React.ReactNode;
   userName: string;
@@ -52,6 +62,7 @@ interface AccountShellProps {
   isB2bAgent?: boolean;
   agencyDocs?: AgencyDocItem[];
   footerSettings?: FooterSettings | null;
+  showPackageRates?: boolean;
 }
 
 export function AccountShell({
@@ -61,13 +72,24 @@ export function AccountShell({
   isB2bAgent = false,
   agencyDocs = [],
   footerSettings = null,
+  showPackageRates = false,
 }: AccountShellProps) {
   const pathname = usePathname();
   const NAV = isB2bAgent
-    ? [BASE_NAV[0], B2B_NAV_ITEM, BASE_NAV[1], B2B_HOTELS_ITEM, ...BASE_NAV.slice(2)]
+    ? [
+        BASE_NAV[0],
+        B2B_NAV_ITEM,
+        BASE_NAV[1],
+        ...(showPackageRates ? [B2B_RATES_ITEM] : []),
+        B2B_HOTELS_ITEM,
+        ...BASE_NAV.slice(2),
+      ]
     : BASE_NAV;
-  // Seven tabs don't fit a phone's bottom bar — agents keep Reviews on desktop only.
-  const MOBILE_NAV = isB2bAgent ? NAV.filter((n) => n.href !== "/account/reviews") : NAV;
+  // Seven tabs don't fit a phone's bottom bar — agents keep Reviews on desktop
+  // only, and Payments too while Package Rates takes its place.
+  const MOBILE_NAV = isB2bAgent
+    ? NAV.filter((n) => n.href !== "/account/reviews" && !(showPackageRates && n.href === "/account/payments"))
+    : NAV;
 
   return (
     <div className="min-h-screen bg-background">

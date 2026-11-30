@@ -402,20 +402,27 @@ model HotelSupplier {
 // activate route); every save snapshots the previous `data` into
 // RateCardRevision and bumps `version`.
 model RateCard {
-  id          String             @id @default(cuid())
-  name        String // "Winter 2026–27"
-  seasonLabel String // "NOV – FEB"
-  startDate   DateTime
-  endDate     DateTime
-  status      RateCardStatus     @default(DRAFT)
-  data        Json
-  notes       String?
-  version     Int                @default(1)
-  createdAt   DateTime           @default(now())
-  updatedAt   DateTime           @updatedAt
-  updatedById String?
-  updatedBy   User?              @relation("RateCardUpdatedBy", fields: [updatedById], references: [id], onDelete: SetNull)
-  revisions   RateCardRevision[]
+  id                  String             @id @default(cuid())
+  name                String // "Winter 2026–27"
+  seasonLabel         String // "NOV – FEB"
+  startDate           DateTime
+  endDate             DateTime
+  status              RateCardStatus     @default(DRAFT)
+  data                Json
+  notes               String?
+  version             Int                @default(1)
+  // Shown to B2B agents (/account/package-rates, B2B prices + hotels only)
+  // while ACTIVE and inside startDate–endDate. Off by default; admins switch it
+  // on once the rates email has gone out.
+  b2bVisible          Boolean            @default(false)
+  // Set when admins were told a B2B-visible card expired (daily cron) — so
+  // they are told once per card.
+  b2bExpiryNotifiedAt DateTime?
+  createdAt           DateTime           @default(now())
+  updatedAt           DateTime           @updatedAt
+  updatedById         String?
+  updatedBy           User?              @relation("RateCardUpdatedBy", fields: [updatedById], references: [id], onDelete: SetNull)
+  revisions           RateCardRevision[]
 
   @@index([status])
 }

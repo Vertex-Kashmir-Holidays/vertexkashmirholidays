@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Settings2 } from "lucide-react";
+import { Settings2, Download } from "lucide-react";
 import { auth } from "@/lib/auth";
 import { can } from "@/lib/permissions";
 import { prisma } from "@/lib/prisma";
@@ -22,7 +22,7 @@ export default async function RateCardsPage() {
   const [card, canEdit] = await Promise.all([
     prisma.rateCard.findFirst({
       where: { status: "ACTIVE" },
-      select: { name: true, seasonLabel: true, startDate: true, endDate: true, updatedAt: true, data: true },
+      select: { id: true, name: true, seasonLabel: true, startDate: true, endDate: true, updatedAt: true, data: true },
     }),
     can(session!.user.role, "rateCards", "edit"),
   ]);
@@ -41,14 +41,25 @@ export default async function RateCardsPage() {
             </p>
           ) : null}
         </div>
-        {canEdit ? (
-          <Link
-            href="/admin/rate-cards/manage"
-            className="inline-flex items-center gap-1.5 rounded-xl border border-border px-3 py-2 text-xs font-bold text-foreground hover:bg-muted"
-          >
-            <Settings2 className="h-3.5 w-3.5" /> Manage cards
-          </Link>
-        ) : null}
+        <div className="flex flex-wrap gap-2">
+          {card ? (
+            <a
+              href={`/api/rate-cards/${card.id}/b2b-pdf`}
+              title="B2B prices and hotels only — ready to share with an agent"
+              className="inline-flex items-center gap-1.5 rounded-xl border border-border px-3 py-2 text-xs font-bold text-foreground hover:bg-muted"
+            >
+              <Download className="h-3.5 w-3.5" /> B2B PDF
+            </a>
+          ) : null}
+          {canEdit ? (
+            <Link
+              href="/admin/rate-cards/manage"
+              className="inline-flex items-center gap-1.5 rounded-xl border border-border px-3 py-2 text-xs font-bold text-foreground hover:bg-muted"
+            >
+              <Settings2 className="h-3.5 w-3.5" /> Manage cards
+            </Link>
+          ) : null}
+        </div>
       </div>
 
       {data ? (

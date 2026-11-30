@@ -1,5 +1,5 @@
-// One-off: set every rate card's profit to the agreed amounts (B2B ₹7,000 /
-// customer ₹10,000 per package) and recalculate all prices from cost
+// One-off: set every rate card's profit to the agreed amounts (DEFAULT_PROFIT —
+// B2B ₹5,000 / customer ₹7,000 per package since 2026-11-29) and recalculate all prices from cost
 // (cost + profit + GST). Goes through saveRateCardData, so each changed card
 // gets a revision snapshot (restorable from the card's Revisions panel) and a
 // version bump. Idempotent — a card already matching is skipped.
@@ -107,7 +107,7 @@ async function main() {
           ? "Cost built up: 5N hotels (lowest rate per location) + Sedan × 6 days + activities ₹4,680 + ABC union cab ₹3,500; profit ₹7,000 / ₹10,000; +5% GST."
           : DERIVE_COST
           ? "Costs filled as old B2B − ₹5,000; profit ₹7,000 B2B / ₹10,000 customer; prices recalculated (+5% GST)."
-          : "Profit set to ₹7,000 B2B / ₹10,000 customer; prices recalculated from cost (+5% GST).",
+          : "Profit set to ₹5,000 B2B / ₹7,000 customer; prices recalculated from cost (+5% GST).",
         userId: admin.id,
       }),
     );
