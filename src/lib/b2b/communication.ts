@@ -26,7 +26,7 @@ export const B2B_MESSAGE_TEMPLATES: B2bMessageTemplate[] = [
     label: "Offer / new rates",
     subject: "Special partner offer from Vertex Kashmir Holidays",
     message:
-      "We are pleased to share a special offer for our B2B partners.\n\n[Offer details — packages, validity, partner rates]\n\nThe attached sheet has the full details. Send us your requests through your partner account and our team will share a quote within 24 hours.",
+      "We are pleased to share a special offer for our B2B partners.\n\n[Offer details — package, travel dates, validity and partner rate]\n\nThe current B2B rates for every category, with hotel options and a downloadable rate card PDF, are always available in your partner account under Package Rates. If a sheet is attached, it has the full details of this offer.\n\nSend us your requests through your partner account and our team will share a quote within 24 hours. If you have any questions, simply reply to this email.",
   },
   {
     key: "update",

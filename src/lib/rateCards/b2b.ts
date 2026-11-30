@@ -7,6 +7,8 @@ import { prisma } from "@/lib/prisma";
 import { hotelDataSchema } from "@/lib/hotelSuppliers/schema";
 import { PACKAGE_COLUMNS, extraNight, formatInr, toDateInput, type PackageSet, type RateCardData } from "./schema";
 import { parseRateCardData } from "./server";
+import { siteUrl } from "@/lib/mail";
+import { FIVE_STAR, HOTELS_NOTE } from "./packageContent";
 
 /** Shared default pickup line for every package (rates email + agent page). */
 export const B2B_PICKUP_NOTE =
@@ -182,16 +184,27 @@ export async function buildRatesUpdateTemplate(): Promise<{
     data.unionCabIncluded.length ? `• + Union Cab: ${data.unionCabIncluded.join(", ")}` : null,
   ].filter(Boolean);
 
+  const site = siteUrl();
   const message = [
     `We have updated our B2B package rates for the ${card.name} season. The new rates apply to all new requests from today and are valid until ${validTill}. Quotations already shared with you stay valid as quoted.`,
-    `Package basis: ${nights} Nights / ${days} Days for ${pax} adults sharing one room — breakfast & dinner (MAP), private ${data.costBuild.vehicle} for ${days} days. ${data.gstPercent}% GST included in every price.`,
-    `B2B package prices for ${pax} persons (Base / + Activities / + Activities & Union Cab):\n${priceLines}`,
-    addOns.length ? `Activities and union cabs are optional add-ons, not part of the base package:\n${addOns.join("\n")}` : null,
+    `Package basis: ${nights} Nights / ${days} Days for ${pax} adults sharing one room — breakfast & dinner (MAP), private ${data.costBuild.vehicle} for ${days} days. ${data.gstPercent}% GST included; each price is for the whole package, not per person.`,
+    `B2B package prices for ${pax} persons (Base / + Activities / + Activities & Union Cab):\n${priceLines}\n• 5 Star: quoted on request — ${FIVE_STAR.body}`,
+    addOns.length ? `Add-ons (not part of the base package):\n${addOns.join("\n")}` : null,
     nightLines
-      ? `More or fewer nights — add (or take off) per night for ${pax} persons, including hotel and cab:\n${nightLines}`
+      ? `More or fewer nights — add the per-night rate for every extra night, or take it off for every night less (hotel + cab, for ${pax} persons):\n${nightLines}`
       : null,
     B2B_PICKUP_NOTE,
-    `Good to know:\n• Prices are for the whole package for ${pax} persons, not per person.\n• For larger groups, extra beds, a bigger vehicle, more nights or a custom route, send us a request from your partner account and we will quote within 24 hours.\n• The hotel options for each category, along with the current rates, are available in your partner account under "Package Rates", so you can always quote from the latest prices.\n• Rates are subject to hotel availability at the time of booking.`,
+    [
+      `What you can now do in your partner account — sign in at ${site}/account`,
+      `• Package Rates (${site}/account/package-rates): the current B2B price for every category, its night split, per-night rate and hotel options with photos and Google links. Download the full rate card as a PDF, with day-wise itineraries, inclusions and exclusions.`,
+      `• Hotel Partners (${site}/account/hotels): our verified partner hotels with photos, ratings and Google links. ${HOTELS_NOTE}`,
+      "• Suggest hotels on a request: pick the hotels your guest prefers when you send a new request, and we'll quote around them.",
+      `• My Requests (${site}/account/requests): send new requests and track each one — Pending, In Progress, Converted or Closed. When an itinerary is ready you get an email and a notification, and can download it from the request.`,
+      "• My Bookings and Payments: your confirmed bookings, amounts paid and balances in one place.",
+      "• Documents: our payment policy, company profile and any files shared with you, ready to download.",
+      '• Notifications: tap "Get notifications on this device" on My Requests to get instant updates on your phone or computer.',
+    ].join("\n"),
+    "For larger groups, extra beds, a bigger vehicle, more nights or a custom route, send a request from your partner account and we'll quote within 24 hours. Rates are subject to hotel availability at the time of booking.",
     "If you have any questions, simply reply to this email or message our team.",
   ]
     .filter(Boolean)
@@ -200,7 +213,7 @@ export async function buildRatesUpdateTemplate(): Promise<{
   return {
     key: "package-rates",
     label: `Updated package rates — ${card.name} (from the active rate card)`,
-    subject: `Updated B2B package rates — ${card.name} (valid till ${validTill})`,
+    subject: `Updated B2B package rates for ${card.name} + new tools in your partner account`,
     message,
   };
 }
