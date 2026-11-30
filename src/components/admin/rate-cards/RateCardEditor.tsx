@@ -310,7 +310,7 @@ export function RateCardEditor(props: RateCardEditorProps) {
         title="Basis & inclusions"
         description="What every package price on this card covers. Shown to sales with each price."
       >
-        <div className="grid gap-3 sm:grid-cols-3">
+        <div className="grid gap-3 sm:grid-cols-3 lg:grid-cols-[repeat(3,minmax(0,9rem))_minmax(0,1fr)]">
           <div>
             <div className="mb-1 flex flex-wrap items-center gap-1.5">
               <label className={cn(labelCls, "mb-0")}>Nights</label>
@@ -329,15 +329,15 @@ export function RateCardEditor(props: RateCardEditorProps) {
             </div>
             <AmountInput value={data.basis.pax} onChange={(v) => setBasis({ pax: Math.min(v ?? 0, 50) })} />
           </div>
-        </div>
-        <div>
-          <label className={labelCls}>Note for sales</label>
-          <input
-            value={data.basis.note ?? ""}
-            onChange={(e) => setBasis({ note: e.target.value || undefined })}
-            placeholder="Price is for the whole package, not per person"
-            className={inputCls}
-          />
+          <div className="sm:col-span-3 lg:col-span-1">
+            <label className={labelCls}>Note for sales</label>
+            <input
+              value={data.basis.note ?? ""}
+              onChange={(e) => setBasis({ note: e.target.value || undefined })}
+              placeholder="Price is for the whole package, not per person"
+              className={inputCls}
+            />
+          </div>
         </div>
         <div className="grid gap-5 md:grid-cols-2">
           <div>
@@ -366,35 +366,40 @@ export function RateCardEditor(props: RateCardEditorProps) {
           </div>
         </div>
         <div className="rounded-xl border border-dashed border-border p-3">
-          <p className="text-xs font-bold text-foreground">
-            Profit &amp; GST{" "}
-            <span className="ml-1 font-medium text-muted-foreground">internal — never shown to sales</span>
-          </p>
-          <div className="mt-2 grid max-w-xl gap-3 sm:grid-cols-3">
+          {/* Profit & GST beside the cost build-up on wide screens, stacked below. */}
+          <div className="grid gap-x-6 gap-y-4 xl:grid-cols-2">
             <div>
-              <label className={labelCls}>B2B profit, added per package</label>
+              <p className="text-xs font-bold text-foreground">
+                Profit &amp; GST{" "}
+                <span className="ml-1 font-medium text-muted-foreground">internal — never shown to sales</span>
+              </p>
+              <div className="mt-2 grid gap-3 sm:grid-cols-3">
+            <div>
+              <label className={labelCls}>B2B profit / package</label>
               <AmountInput
                 value={data.minProfit.b2b}
                 onChange={(v) => setData((d) => ({ ...d, minProfit: { ...d.minProfit, b2b: v ?? 0 } }))}
               />
             </div>
             <div>
-              <label className={labelCls}>Customer profit, added per package</label>
+              <label className={labelCls}>Customer profit / package</label>
               <AmountInput
                 value={data.minProfit.customer}
                 onChange={(v) => setData((d) => ({ ...d, minProfit: { ...d.minProfit, customer: v ?? 0 } }))}
               />
             </div>
             <div>
-              <label className={labelCls}>GST % (added on cost + profit)</label>
+              <label className={labelCls} title="Added on cost + profit">GST %</label>
               <AmountInput
                 value={data.gstPercent}
                 onChange={(v) => setData((d) => ({ ...d, gstPercent: Math.min(v ?? 0, 28) }))}
               />
             </div>
           </div>
-          <p className="mt-4 text-xs font-bold text-foreground">Cost build-up (used by tiers with a night split)</p>
-          <div className="mt-2 grid max-w-xl gap-3 sm:grid-cols-3">
+            </div>
+            <div>
+              <p className="text-xs font-bold text-foreground">Cost build-up (used by tiers with a night split)</p>
+              <div className="mt-2 grid gap-3 sm:grid-cols-3">
             <div>
               <label className={labelCls}>Package cab ({data.basis.days} days)</label>
               <select
@@ -422,6 +427,8 @@ export function RateCardEditor(props: RateCardEditorProps) {
                 value={data.costBuild.unionCab}
                 onChange={(v) => setData((d) => ({ ...d, costBuild: { ...d.costBuild, unionCab: v ?? 0 } }))}
               />
+            </div>
+              </div>
             </div>
           </div>
         </div>
@@ -539,7 +546,7 @@ export function RateCardEditor(props: RateCardEditorProps) {
       </Section>
 
       <Section title="Vehicles" description="Per-day rates.">
-        <div className="max-w-lg space-y-2">
+        <div className="grid gap-x-6 gap-y-2 md:grid-cols-2 2xl:grid-cols-3">
           {data.vehicles.map((vehicle, i) => (
             <div key={i} className="flex items-center gap-2">
               <input
@@ -567,10 +574,10 @@ export function RateCardEditor(props: RateCardEditorProps) {
               />
             </div>
           ))}
-          <AddRowButton onClick={() => setData((d) => ({ ...d, vehicles: [...d.vehicles, { name: "", price: 0 }] }))}>
-            Add vehicle
-          </AddRowButton>
         </div>
+        <AddRowButton onClick={() => setData((d) => ({ ...d, vehicles: [...d.vehicles, { name: "", price: 0 }] }))}>
+          Add vehicle
+        </AddRowButton>
       </Section>
 
       <RevisionsPanel cardId={props.id} currentVersion={props.version} hasUnsavedChanges={dirty} />

@@ -8,6 +8,7 @@ import { cn } from "@/lib/utils";
 import { formatInr } from "@/lib/rateCards/schema";
 import { B2B_PICKUP_NOTE, getB2bRateCard, type B2bRateHotel } from "@/lib/rateCards/b2b";
 import { FIVE_STAR, HOTELS_NOTE } from "@/lib/rateCards/packageContent";
+import { PackageRateTiers } from "@/components/account/PackageRateTiers";
 
 export const metadata: Metadata = { title: "Package Rates" };
 export const dynamic = "force-dynamic";
@@ -101,64 +102,65 @@ export default async function PackageRatesPage() {
       </div>
 
       <div className="space-y-4">
-        {card.tiers.map((tier) => {
-          const locations = [...new Set(tier.hotels.map((h) => h.location))];
-          return (
-            <section key={tier.key} className="overflow-hidden rounded-2xl border border-border bg-card">
-              <div className="flex flex-wrap items-baseline justify-between gap-2 border-b border-border px-4 py-3">
-                <h2 className="font-display text-lg font-bold text-foreground">{tier.label}</h2>
-                {tier.stay.length > 0 && (
-                  <p className="text-[12px] text-muted-foreground">
-                    {tier.stay.map((s) => `${s.nights}N ${s.location}`).join(" · ")}
-                  </p>
-                )}
-              </div>
-
-              <div
-                className={cn(
-                  "grid grid-cols-3 divide-x divide-border border-border",
-                  tier.extraNight ? "border-b" : "border-b-2",
-                )}
-              >
-                {COLUMNS.map((c) => (
-                  <div key={c.key} className="px-3 py-3 text-center">
-                    <p className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">{c.label}</p>
-                    <p className="mt-1 font-display text-base font-bold tabular-nums text-foreground sm:text-lg">
-                      {formatInr(tier.prices[c.key])}
-                    </p>
+        <PackageRateTiers
+          items={card.tiers.map((tier) => {
+            const locations = [...new Set(tier.hotels.map((h) => h.location))];
+            return {
+              key: tier.key,
+              label: tier.label,
+              route: tier.stay.map((s) => `${s.nights}N ${s.location}`).join(" · "),
+              basePrice: formatInr(tier.prices.base),
+              body: (
+                <>
+                  <div
+                    className={cn(
+                      "grid grid-cols-3 divide-x divide-border border-border",
+                      tier.extraNight ? "border-b" : "border-b-2",
+                    )}
+                  >
+                    {COLUMNS.map((c) => (
+                      <div key={c.key} className="px-3 py-3 text-center">
+                        <p className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
+                          {c.label}
+                        </p>
+                        <p className="mt-1 font-display text-base font-bold tabular-nums text-foreground sm:text-lg">
+                          {formatInr(tier.prices[c.key])}
+                        </p>
+                      </div>
+                    ))}
                   </div>
-                ))}
-              </div>
 
-              {tier.extraNight && (
-                <p className="border-b-2 border-border px-4 py-2 text-[12px] text-muted-foreground">
-                  <span className="font-semibold text-foreground">More or fewer nights:</span> +
-                  {formatInr(tier.extraNight.price)} per extra night ({tier.extraNight.location}, incl. hotel &amp; cab) ·
-                  −{formatInr(tier.extraNight.price)} per night less
-                </p>
-              )}
-
-              {/* Thick rule between places (Srinagar / Pahalgam / Dal Lake …). */}
-              <div className="divide-y-2 divide-border px-4">
-                {locations.map((loc) => (
-                  <div key={loc} className="py-4">
-                    <p className="mb-2 flex items-center gap-1.5 text-[12px] font-bold uppercase tracking-wide text-muted-foreground">
-                      <MapPin className="h-3.5 w-3.5" /> {loc}
-                      <span className="font-medium normal-case tracking-normal">— any one of</span>
+                  {tier.extraNight && (
+                    <p className="border-b-2 border-border px-4 py-2 text-[12px] text-muted-foreground">
+                      <span className="font-semibold text-foreground">More or fewer nights:</span> +
+                      {formatInr(tier.extraNight.price)} per extra night ({tier.extraNight.location}, incl. hotel &amp;
+                      cab) · −{formatInr(tier.extraNight.price)} per night less
                     </p>
-                    <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 xl:grid-cols-4">
-                      {tier.hotels
-                        .filter((h) => h.location === loc)
-                        .map((h, i) => (
-                          <HotelTile key={`${h.name}-${i}`} hotel={h} />
-                        ))}
-                    </div>
+                  )}
+
+                  {/* Thick rule between places (Srinagar / Pahalgam / Dal Lake …). */}
+                  <div className="divide-y-2 divide-border px-4">
+                    {locations.map((loc) => (
+                      <div key={loc} className="py-4">
+                        <p className="mb-2 flex items-center gap-1.5 text-[12px] font-bold uppercase tracking-wide text-muted-foreground">
+                          <MapPin className="h-3.5 w-3.5" /> {loc}
+                          <span className="font-medium normal-case tracking-normal">— any one of</span>
+                        </p>
+                        <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 xl:grid-cols-4">
+                          {tier.hotels
+                            .filter((h) => h.location === loc)
+                            .map((h, i) => (
+                              <HotelTile key={`${h.name}-${i}`} hotel={h} />
+                            ))}
+                        </div>
+                      </div>
+                    ))}
                   </div>
-                ))}
-              </div>
-            </section>
-          );
-        })}
+                </>
+              ),
+            };
+          })}
+        />
 
         <section className="rounded-2xl border border-dashed border-border bg-card p-4">
           <h2 className="font-display text-lg font-bold text-foreground">{FIVE_STAR.title}</h2>

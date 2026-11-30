@@ -16,7 +16,7 @@ import {
   type RateCardData,
   type RateCardTier,
 } from "@/lib/rateCards/schema";
-import { AddRowButton, AmountInput, RowActions, cellCls, moveItem, replaceAt } from "./fields";
+import { AmountInput, RowActions, cellCls, moveItem, replaceAt } from "./fields";
 import { partnersForLocation, type PartnerHotelOption } from "@/lib/rateCards/partnerRates";
 
 /** Rendered once by RateCardEditor so every tier's location input shares it. */
@@ -311,24 +311,21 @@ export function TierEditor({
             <p className="text-xs font-bold text-foreground">Hotels</p>
             {tier.hotels.length === 0 ? (
               <p className="rounded-xl border border-dashed border-border p-4 text-center text-[12px] text-muted-foreground">
-                No hotels yet.
+                No hotels yet — add them from Hotel Partners below.
               </p>
             ) : (
               <div className="overflow-x-auto">
-                <table className="w-full min-w-[1000px] text-sm">
+                <table className="w-full min-w-[820px] text-sm">
                   <thead>
                     <tr className="text-[12px] text-muted-foreground">
                       <th className="py-1.5 pr-1 text-left font-semibold">Location</th>
-                      <th className="px-1 py-1.5 text-left font-semibold">Hotel</th>
+                      <th className="px-1 py-1.5 text-left font-semibold">Hotel (from Hotel Partners)</th>
                       <th className="px-1 py-1.5 text-right font-semibold">Per night</th>
                       <th className="px-1 py-1.5 text-right font-semibold">Extra bed</th>
                       <th className="px-1 py-1.5 text-right font-semibold" title="Child 6–12 years, no extra bed">
                         CNB (6–12 yrs)
                       </th>
                       <th className="px-1 py-1.5 text-right font-semibold">Family room</th>
-                      <th className="px-1 py-1.5 text-left font-semibold" title="Shows B2B agents the hotel's photo and Google link">
-                        Hotel Partners link
-                      </th>
                       <th className="w-24" />
                     </tr>
                   </thead>
@@ -357,11 +354,19 @@ export function TierEditor({
                             />
                           </td>
                           <td className="px-1 py-1">
-                            <input
-                              value={hotel.name}
-                              onChange={(e) => setHotel({ name: e.target.value })}
-                              className={cellCls}
-                              aria-label="Hotel name"
+                            <HotelSelect
+                              hotel={hotel}
+                              suppliers={suppliers}
+                              onPick={(p) =>
+                                setHotel({
+                                  supplierId: p.id,
+                                  name: p.hotelName,
+                                  perNight: p.perNight ?? hotel.perNight,
+                                  extraBed: p.extraBed ?? hotel.extraBed,
+                                  childNoBed: p.childNoBed ?? hotel.childNoBed,
+                                  familyRoom: p.familyRoom ?? hotel.familyRoom,
+                                })
+                              }
                             />
                           </td>
                           <td className="w-28 px-1 py-1">
@@ -395,21 +400,6 @@ export function TierEditor({
                               onChange={(v) => setHotel({ familyRoom: v })}
                             />
                           </td>
-                          <td className="w-52 px-1 py-1">
-                            <select
-                              value={hotel.supplierId ?? ""}
-                              onChange={(e) => setHotel({ supplierId: e.target.value || null })}
-                              className={cn(cellCls, !hotel.supplierId && "text-muted-foreground")}
-                              aria-label="Hotel Partners link"
-                            >
-                              <option value="">Not linked</option>
-                              {suppliers.map((o) => (
-                                <option key={o.id} value={o.id}>
-                                  {o.hotelName} — {o.destination}
-                                </option>
-                              ))}
-                            </select>
-                          </td>
                           <td className="py-1 pl-1">
                             <RowActions
                               index={i}
@@ -431,27 +421,6 @@ export function TierEditor({
               suppliers={suppliers}
               onAdd={(row) => onChange({ ...tier, hotels: [...tier.hotels, row] })}
             />
-            <AddRowButton
-              onClick={() =>
-                onChange({
-                  ...tier,
-                  hotels: [
-                    ...tier.hotels,
-                    {
-                      location: tier.hotels.at(-1)?.location ?? "",
-                      name: "",
-                      perNight: 0,
-                      extraBed: tier.hotels.at(-1)?.extraBed ?? null,
-                      childNoBed: tier.hotels.at(-1)?.childNoBed ?? null,
-                      familyRoom: null,
-                      supplierId: null,
-                    },
-                  ],
-                })
-              }
-            >
-              Add hotel by hand
-            </AddRowButton>
           </div>
         </div>
       ) : null}
@@ -527,5 +496,44 @@ function AddPartnerHotel({
         Add from Hotel Partners
       </button>
     </div>
+  );
+}
+
+/** The row's hotel, picked from Hotel Partners in the row's place — the pick
+ *  sets the name, the link (photo + Google link for agents) and its rates. A
+ *  row saved before linking keeps its name until a partner hotel is picked. */
+function HotelSelect({
+  hotel,
+  suppliers,
+  onPick,
+}: {
+  hotel: RateCardTier["hotels"][number];
+  suppliers: SupplierOption[];
+  onPick: (p: SupplierOption) => void;
+}) {
+  const here = partnersForLocation(suppliers, hotel.location);
+  const linked = hotel.supplierId ? suppliers.find((o) => o.id === hotel.supplierId) : undefined;
+  const options = linked && !here.some((o) => o.id === linked.id) ? [linked, ...here] : here;
+  return (
+    <select
+      value={hotel.supplierId ?? ""}
+      onChange={(e) => {
+        const p = suppliers.find((o) => o.id === e.target.value);
+        if (p) onPick(p);
+      }}
+      className={cn(cellCls, !hotel.supplierId && "text-amber-700 dark:text-amber-300")}
+      aria-label="Hotel"
+      title={hotel.supplierId ? undefined : "Not linked to Hotel Partners — agents see no photo or Google link"}
+    >
+      {!hotel.supplierId && (
+        <option value="">{hotel.name ? `${hotel.name} — not in Hotel Partners` : "Choose a hotel…"}</option>
+      )}
+      {options.map((o) => (
+        <option key={o.id} value={o.id}>
+          {o.hotelName}
+          {o.perNight != null ? ` — ${formatInr(o.perNight)} MAP` : ""}
+        </option>
+      ))}
+    </select>
   );
 }
