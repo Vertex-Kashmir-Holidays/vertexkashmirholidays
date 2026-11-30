@@ -63,3 +63,20 @@ export async function hotelLinkData(
   }
   return { data };
 }
+
+/**
+ * Link booking hotel stays saved before their hotel was in Hotel Rates: every
+ * unlinked HOTEL service whose name is exactly this hotel's (case and spaces
+ * ignored) — only when no other hotel has the same name. Called when a hotel
+ * is added or renamed. Returns how many stays were linked.
+ */
+export async function linkUnlinkedHotelStays(hotelId: string, hotelName: string): Promise<number> {
+  const name = hotelName.trim();
+  if (!name) return 0;
+  const twins = await prisma.$queryRaw<{ n: bigint }[]>`
+    select count(*) n from "HotelSupplier" where lower(trim("hotelName")) = lower(${name})`;
+  if (Number(twins[0]?.n ?? 0) !== 1) return 0;
+  return prisma.$executeRaw`
+    update "BookingService" set "hotelSupplierId" = ${hotelId}
+    where kind = 'HOTEL' and "hotelSupplierId" is null and lower(trim(name)) = lower(${name})`;
+}

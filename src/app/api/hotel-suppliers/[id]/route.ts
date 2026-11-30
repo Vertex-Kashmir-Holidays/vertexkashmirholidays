@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
+import { linkUnlinkedHotelStays } from "@/lib/bookings/hotelLink";
 import { requirePermission } from "@/lib/permissions";
 import { parseJsonBody, parseWithSchema, requireExisting, mapPrismaError } from "@/lib/api/route-helpers";
 import { patchHotelSupplierSchema } from "@/lib/hotelSuppliers/schema";
@@ -36,6 +37,8 @@ export async function PATCH(req: NextRequest, { params }: Params) {
 
   try {
     const updated = await prisma.hotelSupplier.update({ where: { id }, data: parsed.data });
+    // A rename can match booking stays saved under the new name before.
+    await linkUnlinkedHotelStays(updated.id, updated.hotelName);
     return NextResponse.json(updated);
   } catch (err) {
     return mapPrismaError(err, "Hotel already exists", "Update failed");
