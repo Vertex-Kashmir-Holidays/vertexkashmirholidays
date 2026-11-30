@@ -10,6 +10,8 @@ export interface HotelNameOption {
   destination: string;
   /** Confirmed stays we've booked there — the list comes sorted by this. */
   bookings: number;
+  /** The hotel's main photo (Hotel Partners), if it has one. */
+  image: string | null;
 }
 
 // Fetched once per page load and shared by every picker on the page.
@@ -38,6 +40,7 @@ export function HotelNameInput({
   className,
   endAdornment,
   destination,
+  onHotelMatch,
   ...props
 }: Omit<InputHTMLAttributes<HTMLInputElement>, "value" | "onChange" | "list"> & {
   value: string;
@@ -47,6 +50,9 @@ export function HotelNameInput({
   /** The stay's place — suggestions are narrowed to hotels there (all hotels
    *  when it's empty or matches none). */
   destination?: string;
+  /** Called when the typed / picked name becomes a hotel in the list — e.g.
+   *  the itinerary sets the row's photo to that hotel's main photo. */
+  onHotelMatch?: (hotel: HotelNameOption) => void;
 }) {
   const listId = useId();
   const [options, setOptions] = useState<HotelNameOption[]>([]);
@@ -71,7 +77,14 @@ export function HotelNameInput({
           {...props}
           list={listId}
           value={value}
-          onChange={(e) => onValueChange(e.target.value)}
+          onChange={(e) => {
+            const next = e.target.value;
+            onValueChange(next);
+            if (onHotelMatch && norm(next) !== norm(value)) {
+              const hit = options.find((o) => norm(o.name) === norm(next));
+              if (hit) onHotelMatch(hit);
+            }
+          }}
           autoComplete="off"
           className={cn(className, endAdornment ? "pr-8" : "")}
         />

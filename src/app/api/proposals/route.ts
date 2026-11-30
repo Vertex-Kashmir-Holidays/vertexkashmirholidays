@@ -86,6 +86,8 @@ export async function POST(req: NextRequest) {
         status: "DRAFT",
         data: source.data ?? {},
         ownerId: guard.user.id,
+        // The creator is the assignee by default (reassign from the list).
+        assignedToId: guard.user.id,
       },
       select: { id: true },
     });
@@ -103,6 +105,8 @@ export async function POST(req: NextRequest) {
       status: parsed.data.status ?? "DRAFT",
       data: parsed.data.data,
       ownerId: guard.user.id,
+      // The creator is the assignee by default (reassign from the list).
+      assignedToId: guard.user.id,
     },
     select: { id: true },
   });

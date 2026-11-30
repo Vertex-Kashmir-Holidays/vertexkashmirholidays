@@ -339,8 +339,8 @@ export function ItineraryEditor({
       hotels: p.hotels.map((h) => (h.id === hid ? { ...h, [field]: value } : h)),
     }));
 
-  /** A photo picked for a hotel row is also saved to that hotel in the hotel
-   *  list (first empty slot only, never overwriting) — stock images aren't. */
+  /** A photo picked by hand for a hotel row becomes that hotel's main photo in
+   *  Hotel Rates (the old main moves to an empty room slot) — stock images aren't saved. */
   const saveHotelImage = (hid: string, hotelName: string, src: string) => {
     updateHotel(hid, "image", src);
     if (!hotelName.trim() || !/^https?:\/\//.test(src)) return;
@@ -350,8 +350,11 @@ export function ItineraryEditor({
       body: JSON.stringify({ hotelName, imageUrl: src }),
     })
       .then((r) => (r.ok ? r.json() : null))
-      .then((res: { saved: boolean; slot?: string } | null) => {
-        if (res?.saved) toast.success(`Saved as ${hotelName}'s ${res.slot} photo in Hotel Rates.`);
+      .then((res: { saved: boolean; kept?: string | null } | null) => {
+        if (res?.saved)
+          toast.success(
+            `Saved as ${hotelName}'s main photo in Hotel Rates${res.kept ? ` (previous main kept as its ${res.kept} photo)` : ""}.`,
+          );
       })
       .catch(() => {});
   };
@@ -979,6 +982,8 @@ export function ItineraryEditor({
                       <HotelNameInput
                         value={h.hotelDetails}
                         onValueChange={(v) => updateHotel(h.id, "hotelDetails", v)}
+                        // Choosing a listed hotel shows its main photo on the row.
+                        onHotelMatch={(o) => o.image && updateHotel(h.id, "image", o.image)}
                         destination={h.destination}
                         placeholder="Pick a hotel"
                         className={`${numberInputCls} font-semibold`}
