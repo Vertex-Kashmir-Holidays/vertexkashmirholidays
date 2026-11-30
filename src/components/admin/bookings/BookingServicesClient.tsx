@@ -2228,7 +2228,7 @@ function ServiceRow({
               </span>
               <span>
                 Balance{" "}
-                <strong className={sum.balance > 0 ? "text-amber-600 dark:text-amber-400" : "text-emerald-600"}>
+                <strong className={sum.balance > 0 ? "text-red-600 dark:text-red-400" : "text-emerald-600"}>
                   {inr(sum.balance)}
                 </strong>
               </span>

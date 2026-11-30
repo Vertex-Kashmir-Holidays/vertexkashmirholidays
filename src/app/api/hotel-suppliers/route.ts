@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
+import { linkUnlinkedHotelStays } from "@/lib/bookings/hotelLink";
 import { requirePermission } from "@/lib/permissions";
 import { parseJsonBody, parseWithSchema, mapPrismaError } from "@/lib/api/route-helpers";
 import { createHotelSupplierSchema } from "@/lib/hotelSuppliers/schema";
@@ -29,6 +30,8 @@ export async function POST(request: NextRequest) {
 
   try {
     const hotel = await prisma.hotelSupplier.create({ data: parsed.data });
+    // Booking stays saved under this name before the hotel was added get linked now.
+    await linkUnlinkedHotelStays(hotel.id, hotel.hotelName);
     return NextResponse.json(hotel, { status: 201 });
   } catch (err) {
     return mapPrismaError(err, "Hotel already exists", "Create failed");
