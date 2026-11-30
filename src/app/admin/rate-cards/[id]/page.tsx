@@ -7,6 +7,7 @@ import { AccessDenied } from "@/components/admin/AccessDenied";
 import { RateCardEditor } from "@/components/admin/rate-cards/RateCardEditor";
 import { toDateInput } from "@/lib/rateCards/schema";
 import { parseRateCardData } from "@/lib/rateCards/server";
+import { toPartnerOption } from "@/lib/rateCards/partnerRates";
 
 export const metadata: Metadata = { title: "Edit Rate Card — Admin" };
 export const dynamic = "force-dynamic";
@@ -25,11 +26,15 @@ export default async function EditRateCardPage({ params }: { params: Promise<{ i
   if (!card) notFound();
 
   const data = parseRateCardData(card.data);
-  const suppliers = await prisma.hotelSupplier.findMany({
-    where: { isActive: true },
-    orderBy: [{ destination: "asc" }, { hotelName: "asc" }],
-    select: { id: true, hotelName: true, destination: true },
-  });
+  // Hotel Partners — for linking rows and "Add from Hotel Partners" (rates
+  // with GST applied; copied into the card, never read live).
+  const suppliers = (
+    await prisma.hotelSupplier.findMany({
+      where: { isActive: true },
+      orderBy: [{ destination: "asc" }, { hotelName: "asc" }],
+      select: { id: true, hotelName: true, destination: true, data: true },
+    })
+  ).map(toPartnerOption);
   if (!data) {
     return (
       <p className="rounded-xl border border-red-500/30 bg-red-500/5 p-6 text-sm text-red-700 dark:text-red-300">

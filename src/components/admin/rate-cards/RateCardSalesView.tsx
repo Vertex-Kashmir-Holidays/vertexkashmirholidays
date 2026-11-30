@@ -88,8 +88,10 @@ export function RateCardSalesView({ data }: { data: RateCardSalesData }) {
                       {c.label}
                     </div>
                   ))}
-                  {PACKAGE_ROWS.map((row) => (
+                  {PACKAGE_ROWS.map((row, r) => (
                     <div key={row.key} className="contents">
+                      {/* Thick rule across the whole card between the B2B and Customer rows. */}
+                      {r > 0 && <div className="col-span-4 border-t-2 border-border" aria-hidden />}
                       <div className="self-start pr-1 pt-3 text-xs font-bold text-foreground">{row.label}</div>
                       {PACKAGE_COLUMNS.map((c) => {
                         const price = tier.packages[row.key][c.key];
@@ -147,9 +149,10 @@ export function RateCardSalesView({ data }: { data: RateCardSalesData }) {
                 </div>
               </div>
 
-              <div className="rounded-2xl border border-border bg-card p-3 sm:p-4 space-y-3">
+              {/* Thick rule between places, thin rules between the hotels in a place. */}
+              <div className="divide-y-2 divide-border rounded-2xl border border-border bg-card px-3 sm:px-4">
                 {groupByLocation(tier).map(([location, hotels]) => (
-                  <div key={location}>
+                  <div key={location} className="py-3">
                     <p className="text-[11px] font-bold uppercase tracking-wide text-muted-foreground">{location}</p>
                     <ul className="mt-1 divide-y divide-border">
                       {hotels.map((h, i) => (
@@ -165,14 +168,15 @@ export function RateCardSalesView({ data }: { data: RateCardSalesData }) {
                     </ul>
                   </div>
                 ))}
-                {tier.hotels.length === 0 ? <p className="text-sm text-muted-foreground">No hotels listed.</p> : null}
+                {tier.hotels.length === 0 ? <p className="py-3 text-sm text-muted-foreground">No hotels listed.</p> : null}
               </div>
             </div>
           ) : null}
         </>
       )}
 
-      <div className="grid gap-4 md:grid-cols-2">
+      {/* Same column split as the tier card + hotels row above, so the two rows line up. */}
+      <div className="grid gap-4 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
         <div className="rounded-2xl border border-border bg-card p-3 sm:p-4">
           <p className="mb-2 text-xs font-bold text-foreground">Union cabs</p>
           <table className="w-full text-sm">

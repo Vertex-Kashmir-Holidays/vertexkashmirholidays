@@ -352,7 +352,12 @@ function TierRatePage({ card, tier, logo }: { card: B2bRateCard; tier: B2bRateTi
           {tier.stay.map((st, r) => {
             const hotels = tier.hotels.filter((h) => h.location.toLowerCase() === st.location.toLowerCase());
             return (
-              <View key={st.location} style={[s.tr, r % 2 ? { backgroundColor: C.zebra } : {}]} wrap={false}>
+              <View
+                key={st.location}
+                // Thick rule between places, like the rate card pages in the CRM.
+                style={[s.tr, { borderTopWidth: r > 0 ? 1.5 : 0.5 }, r % 2 ? { backgroundColor: C.zebra } : {}]}
+                wrap={false}
+              >
                 <Text style={[s.td, s.strong, { width: "24%" }]}>{stayLabel(st.location)}</Text>
                 <Text style={[s.td, { width: "62%" }]}>
                   {hotels.length

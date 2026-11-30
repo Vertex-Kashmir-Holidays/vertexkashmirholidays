@@ -1,6 +1,6 @@
 "use client";
 
-import { Fragment } from "react";
+import { Fragment, useState } from "react";
 import { ChevronDown } from "lucide-react";
 import { cn } from "@/lib/utils";
 import {
@@ -17,16 +17,13 @@ import {
   type RateCardTier,
 } from "@/lib/rateCards/schema";
 import { AddRowButton, AmountInput, RowActions, cellCls, moveItem, replaceAt } from "./fields";
+import { partnersForLocation, type PartnerHotelOption } from "@/lib/rateCards/partnerRates";
 
 /** Rendered once by RateCardEditor so every tier's location input shares it. */
 export const LOCATIONS_LIST_ID = "rate-card-locations";
 
-/** Hotel Partners records a rate-card hotel can be linked to (photo + Google link for agents). */
-export interface SupplierOption {
-  id: string;
-  hotelName: string;
-  destination: string;
-}
+/** Hotel Partners records a rate-card hotel can be linked to / added from. */
+export type SupplierOption = PartnerHotelOption;
 
 interface Props {
   tier: RateCardTier;
@@ -216,7 +213,13 @@ export function TierEditor({
                     cost[key] > 0 ? formatInr(value(prices[key], cost[key])) : "—";
                   return (
                     <Fragment key={row}>
-                      <tr className="border-t border-dashed border-border text-[12px]">
+                      {/* Thick rule between the B2B and Customer blocks; dashed under Cost. */}
+                      <tr
+                        className={cn(
+                          "border-border text-[12px]",
+                          row === "customer" ? "border-t-2" : "border-t border-dashed",
+                        )}
+                      >
                         <td className="pt-2 pb-1 pr-2 text-muted-foreground">
                           {rowLabel} profit{" "}
                           <span className="ml-1">{fixed != null ? "(fixed price)" : `(+${formatInr(minProfit[row])})`}</span>
@@ -334,7 +337,16 @@ export function TierEditor({
                       const setHotel = (patch: Partial<typeof hotel>) =>
                         onChange({ ...tier, hotels: replaceAt(tier.hotels, i, { ...hotel, ...patch }) });
                       return (
-                        <tr key={i}>
+                        <tr
+                          key={i}
+                          className={cn(
+                            // Thick rule where a new place starts, thin between its hotels.
+                            i > 0 &&
+                              (hotel.location.trim().toLowerCase() !== tier.hotels[i - 1].location.trim().toLowerCase()
+                                ? "border-t-2 border-border"
+                                : "border-t border-border/60"),
+                          )}
+                        >
                           <td className="w-36 py-1 pr-1">
                             <input
                               list={LOCATIONS_LIST_ID}
@@ -414,6 +426,11 @@ export function TierEditor({
                 </table>
               </div>
             )}
+            <AddPartnerHotel
+              tier={tier}
+              suppliers={suppliers}
+              onAdd={(row) => onChange({ ...tier, hotels: [...tier.hotels, row] })}
+            />
             <AddRowButton
               onClick={() =>
                 onChange({
@@ -433,11 +450,82 @@ export function TierEditor({
                 })
               }
             >
-              Add hotel
+              Add hotel by hand
             </AddRowButton>
           </div>
         </div>
       ) : null}
+    </div>
+  );
+}
+
+/** Pick a place, then one of its Hotel Partners hotels — added with its
+ *  current Deluxe / extra-bed / CNB / family MAP rates and linked for agents. */
+function AddPartnerHotel({
+  tier,
+  suppliers,
+  onAdd,
+}: {
+  tier: RateCardTier;
+  suppliers: SupplierOption[];
+  onAdd: (row: RateCardTier["hotels"][number]) => void;
+}) {
+  const places = [...new Set([...tier.stay.map((s) => s.location), ...tier.hotels.map((h) => h.location)].filter(Boolean))];
+  const [place, setPlace] = useState(places[0] ?? "Srinagar");
+  const [pick, setPick] = useState("");
+  const taken = new Set(tier.hotels.map((h) => h.supplierId).filter(Boolean));
+  const options = partnersForLocation(suppliers, place).filter((o) => !taken.has(o.id));
+  const chosen = options.find((o) => o.id === pick);
+  return (
+    <div className="flex flex-wrap items-end gap-2 rounded-xl border border-dashed border-border p-3">
+      <div className="w-40">
+        <label className="mb-1 block text-[12px] font-semibold text-muted-foreground">Place</label>
+        <input
+          list={LOCATIONS_LIST_ID}
+          value={place}
+          onChange={(e) => {
+            setPlace(e.target.value);
+            setPick("");
+          }}
+          className={cellCls}
+          aria-label="Place"
+        />
+      </div>
+      <div className="min-w-0 flex-1 basis-60">
+        <label className="mb-1 block text-[12px] font-semibold text-muted-foreground">
+          Hotel Partners hotel ({options.length} available)
+        </label>
+        <select value={pick} onChange={(e) => setPick(e.target.value)} className={cellCls} aria-label="Hotel Partners hotel">
+          <option value="">Choose a hotel…</option>
+          {options.map((o) => (
+            <option key={o.id} value={o.id}>
+              {o.hotelName}
+              {o.perNight != null ? ` — ${formatInr(o.perNight)} MAP` : " — no rate yet"}
+              {o.extraBed != null ? ` · EB ${formatInr(o.extraBed)}` : ""}
+            </option>
+          ))}
+        </select>
+      </div>
+      <button
+        type="button"
+        disabled={!chosen}
+        onClick={() => {
+          if (!chosen) return;
+          onAdd({
+            location: place.trim(),
+            name: chosen.hotelName,
+            perNight: chosen.perNight ?? 0,
+            extraBed: chosen.extraBed,
+            childNoBed: chosen.childNoBed,
+            familyRoom: chosen.familyRoom,
+            supplierId: chosen.id,
+          });
+          setPick("");
+        }}
+        className="rounded-lg bg-primary px-3 py-2 text-xs font-bold text-primary-foreground disabled:opacity-40"
+      >
+        Add from Hotel Partners
+      </button>
     </div>
   );
 }
