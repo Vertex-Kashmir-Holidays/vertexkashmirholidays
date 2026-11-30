@@ -237,3 +237,47 @@ export async function sendB2bItineraryReadyEmail(
     console.error("[b2b/notify] itinerary ready email failed", err);
   }
 }
+
+// ── Partner activity terms (src/lib/b2b/activity.ts) ────────────────────────
+
+const fmtDate = (d: Date) =>
+  d.toLocaleDateString("en-IN", { day: "numeric", month: "long", year: "numeric", timeZone: "Asia/Kolkata" });
+
+/** Sent by the daily activity sweep — `deactivated` false = 14-day warning
+ *  before a checkpoint the agent is short of, true = the account was just made
+ *  inactive. Admin gets a copy. Never throws. */
+export async function sendB2bActivityEmail(
+  agent: B2bRecipient,
+  bookings: number,
+  minBookings: number,
+  checkpointAt: Date,
+  deactivated: boolean,
+): Promise<void> {
+  const subject = deactivated
+    ? "Your Vertex Kashmir Holidays B2B partner account is now inactive"
+    : "Your B2B partner account — booking review in 2 weeks";
+  const counted = `${bookings} booking${bookings === 1 ? "" : "s"}`;
+  const message = deactivated
+    ? [
+        `As per our partnership terms, a partner account needs at least ${minBookings} booking${minBookings === 1 ? "" : "s"} by its review date. On ${fmtDate(checkpointAt)} your account had ${counted}, so it has now been made inactive and you will no longer be able to send new requests.`,
+        "Bookings already confirmed are not affected and our team will continue to service them.",
+        "If you would like to discuss reactivating your partnership, simply reply to this email.",
+      ].join("\n\n")
+    : [
+        `As per our partnership terms, your account will be reviewed on ${fmtDate(checkpointAt)} and needs at least ${minBookings} booking${minBookings === 1 ? "" : "s"} by then. So far it has ${counted}.`,
+        `If the target isn't reached, the account will be made inactive. Send your requests from your partner account:\n${siteUrl()}/account/requests`,
+        "Our team is happy to help with rates, itineraries or anything else that helps you close trips — just reply to this email.",
+      ].join("\n\n");
+  const data = { contactName: contactNameOf(agent), subject, message };
+  try {
+    await sendMail({
+      to: agent.email,
+      subject,
+      bcc: ADMIN_COPY,
+      html: b2bAnnouncementHtml(data),
+      text: b2bAnnouncementText(data),
+    });
+  } catch (err) {
+    console.error("[b2b/notify] activity email failed", err);
+  }
+}

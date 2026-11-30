@@ -26,6 +26,7 @@ export default async function ManageRateCardsPage() {
       endDate: true,
       status: true,
       version: true,
+      b2bVisible: true,
       updatedAt: true,
       updatedBy: { select: { name: true, email: true } },
     },
@@ -42,6 +43,7 @@ export default async function ManageRateCardsPage() {
         endDate: c.endDate.toISOString(),
         status: c.status,
         version: c.version,
+        b2bVisible: c.b2bVisible,
         updatedAt: c.updatedAt.toISOString(),
         updatedByName: c.updatedBy?.name ?? c.updatedBy?.email ?? null,
       }))}

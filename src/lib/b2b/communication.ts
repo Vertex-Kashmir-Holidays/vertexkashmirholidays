@@ -1,5 +1,6 @@
 // B2B Communication — shared by the compose dialog (client) and the email
 // route (server). No server-only imports here.
+import { B2B_ACTIVITY_TERMS, B2B_ACTIVITY_TERMS_EFFECTIVE } from "@/lib/b2b/activityTerms";
 
 export const B2B_ATTACHMENT_MAX_BYTES = 3 * 1024 * 1024;
 export const B2B_ATTACHMENT_TYPES = [
@@ -14,8 +15,12 @@ export const B2B_ATTACHMENT_TYPES = [
 ] as const;
 export const B2B_ATTACHMENT_ACCEPT = ".pdf,.jpg,.jpeg,.png,.webp,.doc,.docx,.xls,.xlsx";
 
-/** Starting points for the compose form — staff edit them before sending. */
-export const B2B_MESSAGE_TEMPLATES: { key: string; label: string; subject: string; message: string }[] = [
+export type B2bMessageTemplate = { key: string; label: string; subject: string; message: string };
+
+/** Starting points for the compose form — staff edit them before sending.
+ *  The "Updated package rates" template is built from the active rate card on
+ *  the server (GET /api/admin/b2b-agents/templates), not listed here. */
+export const B2B_MESSAGE_TEMPLATES: B2bMessageTemplate[] = [
   {
     key: "offer",
     label: "Offer / new rates",
@@ -35,6 +40,18 @@ export const B2B_MESSAGE_TEMPLATES: { key: string; label: string; subject: strin
     subject: "Your B2B partner account — a gentle reminder",
     message:
       "We value our partnership and noticed that we have not received bookings from your agency for some time.\n\nOur team is ready to support you with competitive partner rates, quick quotes and on-ground service across Kashmir and Ladakh. If there is anything we can do to help you close more trips — rates, itineraries or marketing material — just reply to this email.\n\nPlease note: as per our partnership terms, partner accounts with no active requests or bookings for a long period may be made inactive. We would love to keep working with you.",
+  },
+  {
+    key: "activity-terms",
+    label: "Partnership terms update — booking activity",
+    subject: "Update to our B2B partnership terms",
+    message: [
+      "We are updating our B2B partnership terms so that we can keep dedicating our team, rates and on-ground support to partners who actively book with us.",
+      `A partner account will be made inactive in the following cases:\n${B2B_ACTIVITY_TERMS.map((t) => `• ${t}`).join("\n")}`,
+      B2B_ACTIVITY_TERMS_EFFECTIVE,
+      "Cancelled or refunded bookings don't count. We will remind you 2 weeks before each review date, and bookings already confirmed are never affected if an account becomes inactive.",
+      "We are here to help you close more trips — partner rates, quick quotes, itineraries and suggested hotels are all available in your partner account. If you have any questions, simply reply to this email.",
+    ].join("\n\n"),
   },
   {
     key: "followup",

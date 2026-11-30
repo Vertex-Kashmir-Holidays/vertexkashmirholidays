@@ -33,6 +33,9 @@ export const rateCardHotelSchema = z.object({
   // saved before this column existed still parse as blank.
   childNoBed: amount.nullable().default(null),
   familyRoom: amount.nullable(),
+  // The Hotel Partners record (HotelSupplier.id) — gives B2B agents the photo,
+  // rating and Google link on /account/package-rates. Null = not linked.
+  supplierId: z.string().trim().max(40).nullable().default(null),
 });
 export type RateCardHotel = z.infer<typeof rateCardHotelSchema>;
 
@@ -54,6 +57,13 @@ export const rateCardTierSchema = z.object({
   stay: z
     .array(z.object({ location: z.string().trim().min(1).max(60), nights: z.number().int().min(0).max(30) }))
     .default([]),
+  // Optional fixed Base price (GST-inclusive) instead of cost + profit — for a
+  // tier whose price is set by an ad, e.g. Budget ₹27,000 for 2. "With
+  // activities" / "With union cab" then add their extra cost + GST on top.
+  // Null = calculated from profit as usual.
+  basePrice: z
+    .object({ b2b: amount.nullable(), customer: amount.nullable() })
+    .default({ b2b: null, customer: null }),
 });
 export type RateCardTier = z.infer<typeof rateCardTierSchema>;
 
@@ -72,8 +82,8 @@ export const rateCardDataSchema = z.object({
   }),
   activitiesIncluded: z.array(z.string().trim().min(1).max(120)),
   unionCabIncluded: z.array(z.string().trim().min(1).max(120)),
-  // Internal: the profit added on top of cost for every package (B2B ₹7,000 /
-  // customer ₹10,000 by default) — prices are calculated from it. Key kept as
+  // Internal: the profit added on top of cost for every package (B2B ₹5,000 /
+  // customer ₹7,000 by default) — prices are calculated from it. Key kept as
   // `minProfit` so saved cards still parse.
   minProfit: z.object({ b2b: amount, customer: amount }),
   // GST % included in every package price, B2B and customer alike. Defaulted
@@ -177,7 +187,7 @@ export const RATE_CARD_STATUS_STYLES: Record<"DRAFT" | "ACTIVE" | "ARCHIVED", st
 };
 
 /** Default profit added over cost per package. */
-export const DEFAULT_PROFIT = { b2b: 7000, customer: 10000 } as const;
+export const DEFAULT_PROFIT = { b2b: 5000, customer: 7000 } as const;
 
 /** GST charged on cost + profit, e.g. 5% of ₹50,000 → ₹2,500. */
 export function gstOn(cost: number, profit: number, gstPercent: number): number {
@@ -195,6 +205,28 @@ export function stayRate(tier: RateCardTier, location: string): number | null {
     .filter((h) => h.location.trim().toLowerCase() === location.trim().toLowerCase() && h.perNight > 0)
     .map((h) => h.perNight);
   return rates.length ? Math.min(...rates) : null;
+}
+
+/**
+ * Price of one extra night (or the saving for one night less) for 2 persons:
+ * one more night at the tier's lowest hotel rate in its main stay location
+ * (Srinagar when listed, else the location with most nights) + one more cab
+ * day, plus GST, rounded up to ₹100. Same for B2B and customer — the package
+ * profit stays in the base price. Null when there is no rate to price it from.
+ */
+export function extraNight(
+  tier: RateCardTier,
+  data: Pick<RateCardData, "vehicles" | "costBuild" | "gstPercent">,
+): { location: string; cost: number; price: number } | null {
+  const main =
+    tier.stay.find((st) => st.location.trim().toLowerCase() === "srinagar") ??
+    [...tier.stay].sort((a, b) => b.nights - a.nights)[0];
+  if (!main) return null;
+  const hotel = stayRate(tier, main.location);
+  const vehicle = data.vehicles.find((v) => v.name.trim().toLowerCase() === data.costBuild.vehicle.trim().toLowerCase());
+  if (hotel == null || !vehicle) return null;
+  const cost = hotel + vehicle.price;
+  return { location: main.location, cost, price: Math.ceil((cost * (100 + data.gstPercent)) / 100 / 100) * 100 };
 }
 
 export interface CostBreakdown {
@@ -245,15 +277,32 @@ export function costFromBuildUp(tier: RateCardTier, data: RateCardData): CostBre
  * prices are calculated, used live by the editor and again by the API before
  * saving (authoritative). Columns with no cost (0) keep their stored price.
  */
+/**
+ * One tier's B2B or customer prices from `cost` (the tier's cost, already
+ * built up): a fixed base price when set (+ each column's extra cost + GST),
+ * else cost + profit + GST. Columns with no cost keep their stored price.
+ */
+export function tierRowPrices(
+  tier: RateCardTier,
+  cost: PackageSet,
+  row: "b2b" | "customer",
+  data: Pick<RateCardData, "minProfit" | "gstPercent">,
+): PackageSet {
+  const out = { ...tier.packages[row] };
+  const fixed = tier.basePrice[row];
+  for (const c of PACKAGE_COLUMNS) {
+    const colCost = cost[c.key];
+    if (!(colCost > 0)) continue;
+    out[c.key] =
+      fixed != null && cost.base > 0
+        ? fixed + Math.round(((colCost - cost.base) * (100 + data.gstPercent)) / 100)
+        : priceFromCost(colCost, data.minProfit[row], data.gstPercent);
+  }
+  return out;
+}
+
 export function withCalculatedPrices(data: RateCardData): RateCardData {
-  const calc = (tier: RateCardTier, row: "b2b" | "customer"): PackageSet => {
-    const out = { ...tier.packages[row] };
-    for (const c of PACKAGE_COLUMNS) {
-      const cost = tier.cost[c.key];
-      if (cost > 0) out[c.key] = priceFromCost(cost, data.minProfit[row], data.gstPercent);
-    }
-    return out;
-  };
+  const calc = (tier: RateCardTier, row: "b2b" | "customer"): PackageSet => tierRowPrices(tier, tier.cost, row, data);
   return {
     ...data,
     tiers: data.tiers.map((t) => {

@@ -25,6 +25,11 @@ export default async function EditRateCardPage({ params }: { params: Promise<{ i
   if (!card) notFound();
 
   const data = parseRateCardData(card.data);
+  const suppliers = await prisma.hotelSupplier.findMany({
+    where: { isActive: true },
+    orderBy: [{ destination: "asc" }, { hotelName: "asc" }],
+    select: { id: true, hotelName: true, destination: true },
+  });
   if (!data) {
     return (
       <p className="rounded-xl border border-red-500/30 bg-red-500/5 p-6 text-sm text-red-700 dark:text-red-300">
@@ -51,6 +56,7 @@ export default async function EditRateCardPage({ params }: { params: Promise<{ i
       }}
       data={data}
       canDuplicate={canDuplicate}
+      suppliers={suppliers}
     />
   );
 }

@@ -35,6 +35,7 @@ const hotels = (rows: HotelRow[]): RateCardHotel[] =>
     extraBed,
     childNoBed: null,
     familyRoom,
+    supplierId: null,
   }));
 
 const pkg = (base: number, withActivities: number, withUnionCab: number) => ({ base, withActivities, withUnionCab });
@@ -87,7 +88,7 @@ const data: RateCardData = {
   },
   activitiesIncluded: ["Gulmarg Gondola ride", "Shikara ride on Dal Lake"],
   unionCabIncluded: ["ABC Union Pahalgam (Aru, Betaab, Chandanwari)"],
-  minProfit: { b2b: 7000, customer: 10000 },
+  minProfit: { b2b: 5000, customer: 7000 },
   gstPercent: 5,
   costBuild: { vehicle: "Sedan", activities: 4680, unionCab: 3500 },
   tiers: [
@@ -107,6 +108,7 @@ const data: RateCardData = {
       packages: { b2b: pkg(25000, 29500, 33000), customer: pkg(27000, 31500, 35000) },
       cost: NO_COST,
       stay: STAY_3STAR,
+      basePrice: { b2b: null, customer: null },
     },
     {
       key: "3-star-premium",
@@ -126,6 +128,7 @@ const data: RateCardData = {
       packages: { b2b: pkg(28500, 33000, 36000), customer: pkg(30500, 35000, 38000) },
       cost: NO_COST,
       stay: STAY_3STAR,
+      basePrice: { b2b: null, customer: null },
     },
     {
       key: "3-star-luxury",
@@ -149,6 +152,7 @@ const data: RateCardData = {
       packages: { b2b: pkg(31000, 35000, 38000), customer: pkg(33000, 37000, 38000) },
       cost: NO_COST,
       stay: STAY_3STAR,
+      basePrice: { b2b: null, customer: null },
     },
     {
       key: "4-star-deluxe",
@@ -163,6 +167,7 @@ const data: RateCardData = {
       packages: { b2b: pkg(39000, 44000, 47500), customer: pkg(41000, 46000, 49500) },
       cost: NO_COST,
       stay: STAY_4SD,
+      basePrice: { b2b: null, customer: null },
     },
     {
       key: "4-star-premium",
@@ -179,6 +184,7 @@ const data: RateCardData = {
       packages: { b2b: pkg(47000, 51000, 55000), customer: pkg(49000, 53000, 57000) },
       cost: NO_COST,
       stay: STAY_4STAR,
+      basePrice: { b2b: null, customer: null },
     },
     {
       key: "4-star-luxury",
@@ -188,6 +194,7 @@ const data: RateCardData = {
       packages: { b2b: pkg(68000, 72000, 76000), customer: pkg(70000, 74000, 78000) },
       cost: NO_COST,
       stay: STAY_4STAR,
+      basePrice: { b2b: null, customer: null },
     },
   ],
   unionCabs: [
