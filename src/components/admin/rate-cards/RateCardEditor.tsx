@@ -4,7 +4,7 @@ import { useEffect, useMemo, useState, useTransition } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
-import { AlertTriangle, ArrowLeft, Ban, CheckCircle2, Copy, Save } from "lucide-react";
+import { AlertTriangle, ArrowLeft, Ban, CheckCircle2, Copy, RefreshCw, Save } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { ConfirmDialog } from "@/components/admin/connect/ConfirmDialog";
 import {
@@ -107,6 +107,32 @@ export function RateCardEditor(props: RateCardEditorProps) {
 
   const setBasis = (patch: Partial<RateCardData["basis"]>) => setData((d) => ({ ...d, basis: { ...d.basis, ...patch } }));
   const setTiers = (fn: (tiers: RateCardTier[]) => RateCardTier[]) => setData((d) => ({ ...d, tiers: fn(d.tiers) }));
+
+  // Copy each linked hotel's current Hotel Partners rates into the card (only
+  // figures the partner actually has; the rest stay as they are).
+  function updateRatesFromPartners() {
+    const byId = new Map(props.suppliers.map((o) => [o.id, o]));
+    let changed = 0;
+    const tiers = data.tiers.map((tier) => ({
+      ...tier,
+      hotels: tier.hotels.map((h) => {
+        const p = h.supplierId ? byId.get(h.supplierId) : undefined;
+        if (!p) return h;
+        const next = {
+          ...h,
+          perNight: p.perNight ?? h.perNight,
+          extraBed: p.extraBed ?? h.extraBed,
+          childNoBed: p.childNoBed ?? h.childNoBed,
+          familyRoom: p.familyRoom ?? h.familyRoom,
+        };
+        if (JSON.stringify(next) !== JSON.stringify(h)) changed++;
+        return next;
+      }),
+    }));
+    if (changed === 0) return void toast.info("All linked hotels already match Hotel Partners.");
+    setTiers(() => tiers);
+    toast.success(`${changed} hotel row${changed === 1 ? "" : "s"} updated — check the prices, then save.`);
+  }
 
   function save() {
     startTransition(async () => {
@@ -402,6 +428,19 @@ export function RateCardEditor(props: RateCardEditorProps) {
       </Section>
 
       <Section title="Tiers" description="Hotels and package prices per category. Enter each tier's cost to check profit.">
+        <div className="mb-3 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-dashed border-border px-3 py-2">
+          <p className="text-[12px] text-muted-foreground">
+            Hotels linked to Hotel Partners can take their current Deluxe, extra-bed, CNB and family-room MAP rates (GST
+            included). Prices recalculate — check them, then save.
+          </p>
+          <button
+            type="button"
+            onClick={updateRatesFromPartners}
+            className="inline-flex items-center gap-1.5 rounded-lg border border-border px-3 py-1.5 text-xs font-bold text-foreground hover:bg-muted"
+          >
+            <RefreshCw className="h-3.5 w-3.5" /> Update rates from Hotel Partners
+          </button>
+        </div>
         <div className="space-y-3">
           {data.tiers.map((tier, i) => (
             <TierEditor

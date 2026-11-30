@@ -114,7 +114,12 @@ export default async function PackageRatesPage() {
                 )}
               </div>
 
-              <div className="grid grid-cols-3 divide-x divide-border border-b border-border">
+              <div
+                className={cn(
+                  "grid grid-cols-3 divide-x divide-border border-border",
+                  tier.extraNight ? "border-b" : "border-b-2",
+                )}
+              >
                 {COLUMNS.map((c) => (
                   <div key={c.key} className="px-3 py-3 text-center">
                     <p className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">{c.label}</p>
@@ -126,16 +131,17 @@ export default async function PackageRatesPage() {
               </div>
 
               {tier.extraNight && (
-                <p className="border-b border-border px-4 py-2 text-[12px] text-muted-foreground">
+                <p className="border-b-2 border-border px-4 py-2 text-[12px] text-muted-foreground">
                   <span className="font-semibold text-foreground">More or fewer nights:</span> +
                   {formatInr(tier.extraNight.price)} per extra night ({tier.extraNight.location}, incl. hotel &amp; cab) ·
                   −{formatInr(tier.extraNight.price)} per night less
                 </p>
               )}
 
-              <div className="space-y-3 p-4">
+              {/* Thick rule between places (Srinagar / Pahalgam / Dal Lake …). */}
+              <div className="divide-y-2 divide-border px-4">
                 {locations.map((loc) => (
-                  <div key={loc}>
+                  <div key={loc} className="py-4">
                     <p className="mb-2 flex items-center gap-1.5 text-[12px] font-bold uppercase tracking-wide text-muted-foreground">
                       <MapPin className="h-3.5 w-3.5" /> {loc}
                       <span className="font-medium normal-case tracking-normal">— any one of</span>
