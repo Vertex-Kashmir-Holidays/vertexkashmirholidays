@@ -31,6 +31,8 @@ type Entry = { id: string; main: string; "room-1": string; "room-2"?: string };
 
 const [mode, city] = process.argv.slice(2);
 const force = process.argv.includes("--force");
+// --only=<slug> limits upload/apply to one hotel folder (e.g. to replace one photo).
+const only = process.argv.find((a) => a.startsWith("--only="))?.slice("--only=".length);
 const cityDir = path.join(process.cwd(), "docs/hotels", city ?? "");
 const manifestPath = path.join(cityDir, "cloudinary.json");
 // Slug -> HotelSupplier id, written when the folders were created.
@@ -61,7 +63,7 @@ async function upload() {
   );
   const manifest = await readManifest();
   const slugs = (await readdir(cityDir, { withFileTypes: true }))
-    .filter((d) => d.isDirectory())
+    .filter((d) => d.isDirectory() && (!only || d.name === only))
     .map((d) => d.name)
     .sort();
 
@@ -103,7 +105,7 @@ async function apply() {
   const manifest = await readManifest();
   let updated = 0;
   const missing: string[] = [];
-  for (const [slug, e] of Object.entries(manifest)) {
+  for (const [slug, e] of Object.entries(manifest).filter(([s]) => !only || s === only)) {
     const res = await prisma.hotelSupplier.updateMany({
       where: { id: e.id },
       data: { coverImageUrl: e.main, roomImageUrl: e["room-1"], roomImage2Url: e["room-2"] ?? null },
@@ -117,7 +119,7 @@ async function apply() {
 }
 
 if (!city || (mode !== "upload" && mode !== "apply")) {
-  console.error("Usage: npx tsx --env-file=.env scripts/upload-hotel-photos.ts <upload|apply> <city> [--force]");
+  console.error("Usage: npx tsx --env-file=.env scripts/upload-hotel-photos.ts <upload|apply> <city> [--force] [--only=<slug>]");
   process.exit(1);
 }
 (mode === "upload" ? upload() : apply()).catch((err) => {

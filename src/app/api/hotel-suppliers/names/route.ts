@@ -9,7 +9,7 @@ export const dynamic = "force-dynamic";
  * Active hotel names for the hotel pickers in proposals, itineraries and
  * booking services (so a stay is spelled exactly as in the hotel list and
  * links up at conversion). Names + destination only — any staff member; never
- * rates or contacts. Hotels we've given bookings to come first (most bookings
+ * rates or contacts (the main photo is included for itinerary hotel rows). Hotels we've given bookings to come first (most bookings
  * first), with their confirmed-stay count.
  */
 export async function GET() {
@@ -22,7 +22,7 @@ export async function GET() {
     prisma.hotelSupplier.findMany({
       where: { isActive: true },
       orderBy: [{ destination: "asc" }, { hotelName: "asc" }],
-      select: { id: true, hotelName: true, destination: true },
+      select: { id: true, hotelName: true, destination: true, coverImageUrl: true },
     }),
     getConfirmedStayStats(),
   ]);
@@ -30,6 +30,8 @@ export async function GET() {
     id: r.id,
     name: r.hotelName,
     destination: r.destination,
+    // Main photo — an itinerary hotel row picks it up when the hotel is chosen.
+    image: r.coverImageUrl,
     bookings: stats[r.id]?.stays ?? 0,
   }));
   // Stable sort keeps destination/name order among equal counts.

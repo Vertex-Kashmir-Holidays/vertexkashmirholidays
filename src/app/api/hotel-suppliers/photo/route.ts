@@ -4,9 +4,9 @@ import { requirePermission } from "@/lib/permissions";
 import { parseJsonBody, parseWithSchema } from "@/lib/api/route-helpers";
 import { saveHotelPhoto } from "@/lib/hotelSuppliers/photos";
 
-// A photo added to a hotel row in the itinerary editor is saved to that hotel
-// (first empty slot only — see saveHotelPhoto). Itinerary editors may call it
-// without hotel-list edit rights, since it can only fill an empty slot.
+// A photo picked by hand on a hotel row in the itinerary editor becomes that
+// hotel's main photo (see saveHotelPhoto — the old main moves to an empty room
+// slot). Itinerary editors may call it without hotel-list edit rights.
 const bodySchema = z.object({
   hotelName: z.string().trim().min(1).max(200),
   // Uploaded / gallery images only (full URLs) — never the /itinerary/ stock photos.
