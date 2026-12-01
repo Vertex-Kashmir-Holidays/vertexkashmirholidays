@@ -127,6 +127,24 @@ export function B2bRequestsClient({ initialRequests, agents, initialAgentFilter 
     });
   }, [initialRequests, statusFilter, agentFilter, needle]);
 
+  // Open requests (Pending / In Progress) per agent, shown in the agent filter.
+  const activeByAgent = useMemo(() => {
+    const m = new Map<string, number>();
+    for (const r of initialRequests) {
+      if (r.b2bAgent && (r.status === "NEW" || r.status === "IN_PROGRESS")) {
+        m.set(r.b2bAgent.id, (m.get(r.b2bAgent.id) ?? 0) + 1);
+      }
+    }
+    return m;
+  }, [initialRequests]);
+  const totalActive = [...activeByAgent.values()].reduce((s, n) => s + n, 0);
+  // Agent filter: agents with the most open requests first (stable sort keeps
+  // the rest newest-first).
+  const filterAgents = useMemo(
+    () => [...agents].sort((a, b) => (activeByAgent.get(b.id) ?? 0) - (activeByAgent.get(a.id) ?? 0)),
+    [agents, activeByAgent],
+  );
+
   const { page, setPage, pageSize, changePageSize, pageCount, total, pageItems } =
     usePagination(filtered);
 
@@ -227,10 +245,11 @@ export function B2bRequestsClient({ initialRequests, agents, initialAgentFilter 
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="ALL">All agents</SelectItem>
-                {agents.map((a) => (
+                <SelectItem value="ALL">All agents ({totalActive} active)</SelectItem>
+                {filterAgents.map((a) => (
                   <SelectItem key={a.id} value={a.id}>
                     {a.agencyName ?? a.name ?? a.email}
+                    {activeByAgent.get(a.id) ? ` (${activeByAgent.get(a.id)} active)` : ""}
                   </SelectItem>
                 ))}
               </SelectContent>
