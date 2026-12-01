@@ -310,7 +310,7 @@ export function B2bAgentsClient({ initialAgents }: Props) {
           <table className="w-full text-sm">
             <thead>
               <tr className="bg-muted border-t border-b border-border">
-                {["Agency", "Contact", "Status", "Registered", "Actions"].map((h) => (
+                {["Agency", "Contact", "Status", "Requests", "Registered", "Actions"].map((h) => (
                   <th
                     key={h}
                     className="text-left px-4 py-3 text-[12px] font-bold text-muted-foreground uppercase tracking-wide whitespace-nowrap"
@@ -323,7 +323,7 @@ export function B2bAgentsClient({ initialAgents }: Props) {
             <tbody className="divide-y divide-border">
               {filtered.length === 0 ? (
                 <tr>
-                  <td colSpan={5} className="px-4 py-12 text-center text-muted-foreground text-sm">
+                  <td colSpan={6} className="px-4 py-12 text-center text-muted-foreground text-sm">
                     No B2B agents found.
                   </td>
                 </tr>
@@ -378,6 +378,16 @@ export function B2bAgentsClient({ initialAgents }: Props) {
                       >
                         {a.agencyStatus}
                       </span>
+                    </td>
+                    <td className="px-4 py-3">
+                      <Link
+                        href={`/admin/b2b-requests?agent=${a.id}`}
+                        onClick={(e) => e.stopPropagation()}
+                        title="Open this agent's requests"
+                        className="text-xs font-bold tabular-nums text-foreground hover:text-primary hover:underline"
+                      >
+                        {a._count.b2bRequests}
+                      </Link>
                     </td>
                     <td className="px-4 py-3 text-xs text-muted-foreground whitespace-nowrap">
                       {new Date(a.createdAt).toLocaleDateString("en-IN", {
@@ -446,7 +456,7 @@ export function B2bAgentsClient({ initialAgents }: Props) {
                   </tr>
                   {expanded && (
                     <tr>
-                      <td colSpan={5} className="bg-muted/20 px-4 py-4">
+                      <td colSpan={6} className="bg-muted/20 px-4 py-4">
                         <div className="rounded-2xl border border-border bg-card p-5">
                           <div className="flex flex-wrap items-start justify-between gap-4">
                             <div className="flex items-center gap-3">

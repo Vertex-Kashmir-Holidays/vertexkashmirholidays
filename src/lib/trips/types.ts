@@ -34,6 +34,8 @@ export interface TripHotel {
   roomType: string | null;
   confirmation: HotelConfirmationStatus;
   hotelSupplierId: string | null;
+  /** Still owed to the hotel (stay amount − hotel payments); Trips board only. */
+  hotelBalance?: number;
 }
 
 export interface TripCard {

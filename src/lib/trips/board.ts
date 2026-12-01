@@ -9,7 +9,7 @@ import { prisma } from "@/lib/prisma";
 import { bookingWhereForUser } from "@/lib/bookings/scope";
 import { toDateInputValue } from "@/lib/bookings/serviceDisplay";
 import { driversSelect } from "@/lib/bookings/driver";
-import { guestsLabel } from "@/lib/bookings/hotelPayments";
+import { guestsLabel, hotelPaymentSummary } from "@/lib/bookings/hotelPayments";
 import { transportName } from "@/lib/bookings/serviceDisplay";
 import type { Role } from "@/lib/rbac";
 import type {
@@ -77,6 +77,8 @@ const tripSelect = {
       checkIn: true,
       checkOut: true,
       hotelSupplierId: true,
+      amount: true,
+      hotelPayments: { select: { amount: true } },
       hotelConfirmation: true,
     },
   },
@@ -110,6 +112,7 @@ function toCard(b: TripRow, today: string): TripCard {
       roomType: s.roomType,
       confirmation: (s.hotelConfirmation ?? "PENDING") as HotelConfirmationStatus,
       hotelSupplierId: s.hotelSupplierId,
+      hotelBalance: hotelPaymentSummary(s.amount, s.hotelPayments).balance,
     }));
   const totalNights = hotels.reduce((n, h) => n + (h.nights ?? 0), 0);
   const end = b.travelEndDate
