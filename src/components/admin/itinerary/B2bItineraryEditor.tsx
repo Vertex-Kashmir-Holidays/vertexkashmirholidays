@@ -38,14 +38,19 @@ import { ImagePicker } from "./ImagePicker";
 import { PublishBar, publishTo, type PublishState } from "./PublishBar";
 import { VEHICLE_LIST_ID, VehicleSuggestions } from "@/components/admin/VehicleSuggestions";
 
+// Same look as the proposal editor (ProposalEditor's rowInput / pageCard /
+// greenHead / fieldLabel) so both documents feel alike while editing; the
+// PDF is unchanged.
 const inputCls =
-  "w-full rounded-xl border border-border bg-card px-3.5 py-2.5 text-sm focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/25";
+  "w-full rounded-md border border-[hsl(40_14%_87%)]/80 bg-transparent px-2 py-1.5 text-sm outline-none transition-all focus:bg-muted/30 focus:ring-1 focus:ring-primary/30 dark:border-white/10 max-md:text-[16px]";
 // inputCls carries w-full, which beat the w-16 on the count box and squeezed
 // the Vehicle input next to it to zero width (it was invisible).
 const countInputCls = inputCls.replace("w-full ", "") + " w-16 shrink-0 text-center";
-const card = "rounded-2xl border border-border bg-card p-5 shadow-sm";
-const sectionTitle = "font-display text-base font-bold text-foreground";
-const fieldLabel = "text-xs font-semibold text-foreground";
+const card =
+  "rounded-xl border border-[hsl(40_14%_87%)] bg-white p-5 shadow-page dark:border-mute/20 dark:bg-card sm:p-8 md:p-10";
+const sectionTitle = "font-serif text-2xl font-bold text-[hsl(156_40%_21%)] dark:text-primary";
+const fieldLabel =
+  "block text-[11px] font-semibold uppercase tracking-wide text-mute dark:text-muted-foreground mb-1";
 
 function metaValue(day: ItineraryDay, label: string): string {
   return day.meta.find((m) => m.label.trim().toLowerCase() === label)?.value ?? "";
@@ -370,9 +375,9 @@ export function B2bItineraryEditor({
   }
 
   return (
-    <div className="space-y-5">
-      {/* Toolbar */}
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-border bg-card px-4 py-3 shadow-sm">
+    <div>
+      {/* Toolbar — sticky, like the proposal editor's */}
+      <div className="sticky top-0 z-30 flex flex-wrap items-center justify-between gap-3 border-b border-border bg-background/95 px-4 py-3 backdrop-blur supports-[backdrop-filter]:bg-background/80">
         <p
           title="Named automatically from the customer name, duration and phone"
           className="min-w-0 flex-1 basis-[200px] truncate px-2 py-1 text-sm font-bold text-foreground"
@@ -425,6 +430,8 @@ export function B2bItineraryEditor({
         </div>
       </div>
 
+      <div className="px-3 py-7 sm:px-5">
+      <div className="mx-auto max-w-[920px] space-y-8">
       <PublishBar
         publishUrl={publishUrl}
         audience="agent"
@@ -1022,6 +1029,8 @@ export function B2bItineraryEditor({
           </div>
         </div>
       )}
+      </div>
+      </div>
     </div>
   );
 }

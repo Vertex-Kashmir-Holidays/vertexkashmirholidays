@@ -27,7 +27,8 @@ const b2bRequestBaseSchema = z.object({
   pax: z.coerce.number().int().positive().max(50).optional(),
   children: z.coerce.number().int().min(0).max(20).optional(),
   rooms: z.coerce.number().int().positive().max(20).optional(),
-  // Expected budget is mandatory on every B2B request (agent + CRM).
+  // Expected budget is mandatory on agent requests; optional in the CRM (see
+  // b2bRequestCrmFieldsSchema).
   budget: z.coerce.number({ error: "Please enter the expected budget." }),
   startDate: z.string().trim().max(40).optional(),
   endDate: z.string().trim().max(40).optional(),
@@ -58,7 +59,13 @@ export type B2bRequestFields = z.infer<typeof b2bRequestFieldsSchema>;
 // convention).
 export const b2bRequestCreateSchema = b2bRequestFieldsSchema;
 
+// CRM create/edit — budget optional and no minimum: staff also log requests
+// that aren't packages (e.g. hotel-only).
+export const b2bRequestCrmFieldsSchema = b2bRequestBaseSchema.extend({
+  budget: z.coerce.number().positive().max(100_000_000).optional(),
+});
+
 // CRM create-on-behalf — additionally requires the target agent's User id.
-export const b2bRequestAdminCreateSchema = b2bRequestBaseSchema
-  .extend({ agentId: z.string().min(1, "Select a B2B agent.") })
-  .superRefine(checkMinBudget);
+export const b2bRequestAdminCreateSchema = b2bRequestCrmFieldsSchema.extend({
+  agentId: z.string().min(1, "Select a B2B agent."),
+});

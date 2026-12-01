@@ -16,6 +16,7 @@ import {
 import { AdminSearchInput } from "@/components/ui/molecules/admin-search-input";
 import { StatCard } from "@/components/ui/molecules/stat-card";
 import { cn } from "@/lib/utils";
+import { formatINR } from "@/lib/accents";
 import { TRIP_BUCKETS, type TripBucket, type TripCard } from "@/lib/trips/types";
 import { ConfirmationBadge, TripsTabs, fmtDay } from "./TripBits";
 
@@ -335,6 +336,11 @@ function TripCardView({ trip: t, bucket }: { trip: TripCard; bucket: TripBucket 
                       .filter(Boolean)
                       .join(" · ")}
                   </p>
+                  {h.confirmation !== "CANCELLED" && h.hotelBalance != null && h.hotelBalance > 0 && (
+                    <p className="text-[11px] font-semibold text-red-600 dark:text-red-400">
+                      Hotel balance {formatINR(h.hotelBalance)}
+                    </p>
+                  )}
                 </div>
                 <ConfirmationBadge status={h.confirmation} />
               </li>

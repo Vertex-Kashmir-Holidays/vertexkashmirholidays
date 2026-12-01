@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { requirePermission } from "@/lib/permissions";
-import { b2bRequestFieldsSchema } from "@/lib/b2b/requestSchema";
+import { b2bRequestCrmFieldsSchema } from "@/lib/b2b/requestSchema";
 import { leadFactsItineraryOps } from "@/lib/itinerary/leadFactsSync";
 import { b2bRequestClosedAt, canAdminUpdateClosed } from "@/lib/b2b/close";
 
@@ -56,7 +56,7 @@ export async function PATCH(req: NextRequest, { params }: Params) {
   } catch {
     return NextResponse.json({ error: "Invalid JSON" }, { status: 400 });
   }
-  const parsed = b2bRequestFieldsSchema.safeParse(body);
+  const parsed = b2bRequestCrmFieldsSchema.safeParse(body);
   if (!parsed.success) {
     return NextResponse.json({ error: parsed.error.flatten() }, { status: 422 });
   }

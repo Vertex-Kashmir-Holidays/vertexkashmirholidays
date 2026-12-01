@@ -32,5 +32,9 @@ export default async function AdminB2bAgentsPage() {
     },
   });
 
+  // Agents with bookings first, then those with requests; newest first within
+  // each (the query order). Sorted here because the booking count is filtered.
+  agents.sort((a, b) => b._count.bookings - a._count.bookings || b._count.b2bRequests - a._count.b2bRequests);
+
   return <B2bAgentsClient initialAgents={agents} />;
 }

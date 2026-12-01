@@ -87,6 +87,28 @@ export async function POST(req: NextRequest) {
     })
     .catch((err) => console.error("[b2b-agents/email] history save failed", err));
 
+  // A document sent on a request (e.g. a hotel-only proposal PDF) is work on
+  // it, same as generating an itinerary: move it out of "Pending".
+  if (requestId && file && result.sent > 0) {
+    const moved = await prisma.lead.updateMany({
+      where: { id: requestId, status: "NEW" },
+      data: { status: "IN_PROGRESS" },
+    });
+    if (moved.count) {
+      await prisma.leadActivity.create({
+        data: {
+          leadId: requestId,
+          type: "STATUS_CHANGE",
+          fromStatus: "NEW",
+          toStatus: "IN_PROGRESS",
+          note: `Document sent to agent: ${file.filename}`,
+          performedById: guard.user.id as string,
+          performedByName: (guard.user.name ?? guard.user.email) as string,
+        },
+      });
+    }
+  }
+
   // Same message as a push (the full text is in their email).
   await sendPushToUsers(
     recipients.map((r) => r.id),

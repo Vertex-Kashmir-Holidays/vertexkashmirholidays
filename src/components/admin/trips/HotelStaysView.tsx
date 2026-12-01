@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { BedDouble, Link2, Mail, MapPin, Phone, UserRound } from "lucide-react";
 import { AdminSearchInput } from "@/components/ui/molecules/admin-search-input";
 import { cn } from "@/lib/utils";
+import { formatINR } from "@/lib/accents";
 import type { HotelStayGroup } from "@/lib/trips/types";
 import { ConfirmationBadge, TripsTabs, fmtDay } from "./TripBits";
 
@@ -136,6 +137,7 @@ export function HotelStaysView({ groups, allTime }: { groups: HotelStayGroup[]; 
                       <th className="px-4 py-2 font-semibold">Rooms</th>
                       <th className="px-4 py-2 font-semibold">Room type</th>
                       <th className="px-4 py-2 font-semibold">Confirmation</th>
+                      <th className="px-4 py-2 text-right font-semibold">Hotel balance</th>
                       <th className="px-4 py-2 font-semibold">Salesperson</th>
                     </tr>
                   </thead>
@@ -159,6 +161,20 @@ export function HotelStaysView({ groups, allTime }: { groups: HotelStayGroup[]; 
                         <td className="px-4 py-2.5 text-muted-foreground">{s.roomType ?? "—"}</td>
                         <td className="px-4 py-2.5">
                           <ConfirmationBadge status={s.confirmation} />
+                        </td>
+                        <td
+                          className={cn(
+                            "whitespace-nowrap px-4 py-2.5 text-right tabular-nums",
+                            s.confirmation !== "CANCELLED" && (s.hotelBalance ?? 0) > 0
+                              ? "font-semibold text-red-600 dark:text-red-400"
+                              : "text-muted-foreground",
+                          )}
+                        >
+                          {s.confirmation === "CANCELLED" || s.hotelBalance == null
+                            ? "—"
+                            : s.hotelBalance > 0
+                              ? formatINR(s.hotelBalance)
+                              : "Paid"}
                         </td>
                         <td className="px-4 py-2.5 text-muted-foreground">{s.assigneeName ?? "—"}</td>
                       </tr>
