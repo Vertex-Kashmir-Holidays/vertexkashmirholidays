@@ -3,6 +3,7 @@ import { prisma } from "@/lib/prisma";
 import { requireModuleView } from "@/lib/admin/moduleGuard";
 import { can } from "@/lib/permissions";
 import { ExpensesClient } from "@/components/admin/finance/ExpensesClient";
+import { getPartners } from "@/lib/finance/paidBy";
 
 export const metadata: Metadata = { title: "Expenses — Admin" };
 export const dynamic = "force-dynamic";
@@ -16,7 +17,7 @@ export default async function AdminExpensesPage() {
   const canEdit = await can(role, "expenses", "edit");
   const canDelete = await can(role, "expenses", "delete");
 
-  const [rows, total, categories, employees] = await Promise.all([
+  const [rows, total, categories, employees, partners] = await Promise.all([
     prisma.expense.findMany({
       where: { deletedAt: null },
       orderBy: { date: "desc" },
@@ -34,6 +35,7 @@ export default async function AdminExpensesPage() {
         category: { select: { id: true, name: true, isSystem: true } },
         employee: { select: { id: true, name: true, email: true } },
         createdBy: { select: { id: true, name: true, email: true } },
+        paidBy: { select: { id: true, name: true, email: true } },
       },
     }),
     prisma.expense.count({ where: { deletedAt: null } }),
@@ -43,6 +45,7 @@ export default async function AdminExpensesPage() {
       select: { id: true, name: true, email: true },
       orderBy: { name: "asc" },
     }),
+    getPartners(),
   ]);
 
   const initialExpenses = rows.map((r) => ({
@@ -57,6 +60,7 @@ export default async function AdminExpensesPage() {
       initialTotal={total}
       categories={categories}
       employees={employees}
+      partners={partners}
       canCreate={canCreate}
       canEdit={canEdit}
       canDelete={canDelete}

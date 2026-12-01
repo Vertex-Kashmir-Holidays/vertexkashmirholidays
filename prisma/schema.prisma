@@ -95,6 +95,11 @@ model User {
   // ── Finance / Expenses ───────────────────────────────────────────────────
   expensesAsEmployee       Expense[]            @relation("ExpenseEmployee")
   expensesCreated          Expense[]            @relation("ExpenseCreatedBy")
+  // Expenses this person paid out of their own pocket (partner investment).
+  expensesPaid             Expense[]            @relation("ExpensePaidBy")
+  // Set = a business partner (owner) with this % share of investment and
+  // profit/loss; null = not a partner. Finance → Business Health uses it.
+  partnerSharePct          Float?
   // ── Season Rate Cards ────────────────────────────────────────────────────
   rateCardsUpdated         RateCard[]           @relation("RateCardUpdatedBy")
   rateCardRevisions        RateCardRevision[]   @relation("RateCardRevisionCreatedBy")
@@ -1049,6 +1054,9 @@ model ExpenseCategory {
   id        String    @id @default(cuid())
   name      String    @unique
   isSystem  Boolean   @default(false)
+  // RECURRING = monthly running cost (ads, salaries, software…), counted in the
+  // break-even burn rate; ONE_TIME = setup spend (laptops, furniture, deed…).
+  kind      String    @default("RECURRING")
   createdAt DateTime  @default(now())
   expenses  Expense[]
 }
@@ -1075,6 +1083,12 @@ model Expense {
   salaryRecord   SalaryRecord?   @relation(fields: [salaryRecordId], references: [id])
   reference      String? // receipt/reference text
   notes          String?
+  // Who paid: a partner (User with partnerSharePct) = their investment;
+  // paidByName = someone outside the system (e.g. a relative who paid rent);
+  // both null = paid from the business account (from revenue).
+  paidById       String?
+  paidBy         User?           @relation("ExpensePaidBy", fields: [paidById], references: [id], onDelete: SetNull)
+  paidByName     String?
   createdById    String
   createdBy      User            @relation("ExpenseCreatedBy", fields: [createdById], references: [id])
   deletedAt      DateTime? // soft-delete marker; non-null = hidden from listings/reports
@@ -1084,7 +1098,17 @@ model Expense {
   @@index([date])
   @@index([categoryId])
   @@index([employeeId])
+  @@index([paidById])
   @@index([deletedAt, date])
+}
+
+// Monthly business targets set on Finance → Business Health ("YYYY-MM", IST).
+model FinanceTarget {
+  month         String   @id
+  bookings      Int?
+  netProfit     Float?
+  updatedByName String
+  updatedAt     DateTime @updatedAt
 }
 
 // Append-only payment audit trail. Records every payment-gateway event (order

@@ -58,6 +58,8 @@ interface FinanceRow {
 interface Props {
   isFinance: boolean;
   defaultMonth: string;
+  /** Business partners — "Paid by" when marking a salary paid. */
+  partners: { id: string; name: string }[];
 }
 
 const fmtINR = (n: number) => "₹" + Math.round(n).toLocaleString("en-IN");
@@ -79,7 +81,7 @@ function monthOptions(defaultMonth: string, count: number): string[] {
   return out;
 }
 
-export function SalaryClient({ isFinance, defaultMonth }: Props) {
+export function SalaryClient({ isFinance, defaultMonth, partners }: Props) {
   const [month, setMonth] = useState(defaultMonth);
   const [loading, setLoading] = useState(true);
   const [financeRows, setFinanceRows] = useState<FinanceRow[]>([]);
@@ -351,6 +353,7 @@ export function SalaryClient({ isFinance, defaultMonth }: Props) {
           employee={modalRow.employee}
           record={modalRow.record}
           month={month}
+          partners={partners}
           onClose={() => setModalRow(null)}
           onDone={refreshAfterChange}
         />
@@ -364,12 +367,14 @@ function FinanceModal({
   employee,
   record,
   month,
+  partners,
   onClose,
   onDone,
 }: {
   employee: EmployeeLite;
   record: SalaryRecordDTO | null;
   month: string;
+  partners: { id: string; name: string }[];
   onClose: () => void;
   onDone: () => void;
 }) {
@@ -378,6 +383,8 @@ function FinanceModal({
   const [correcting, setCorrecting] = useState(false);
   const [reason, setReason] = useState("");
   const [paymentReference, setPaymentReference] = useState(record?.paymentReference ?? "");
+  // Whose money paid it: "" = business account, else a partner (their investment).
+  const [fundedById, setFundedById] = useState("");
 
   const [monthlySalary, setMonthlySalary] = useState(String(record?.monthlySalary ?? employee.monthlySalary ?? 0));
   const [paidDays, setPaidDays] = useState(String(record?.paidDays ?? 0));
@@ -527,6 +534,31 @@ function FinanceModal({
           </div>
         )}
 
+        {record.status === "REVIEW" && (
+          <div>
+            <label className="text-[12px] font-bold text-muted-foreground uppercase tracking-wide">Paid by</label>
+            <div className="mt-1 grid grid-cols-1 gap-2 sm:grid-cols-3">
+              {[{ id: "", name: "Business account" }, ...partners].map((p) => (
+                <button
+                  key={p.id || "business"}
+                  type="button"
+                  onClick={() => setFundedById(p.id)}
+                  aria-pressed={fundedById === p.id}
+                  className={`rounded-xl border px-3 py-2 text-left text-sm font-semibold transition ${
+                    fundedById === p.id ? "border-primary bg-primary/10 text-primary" : "border-border text-foreground hover:bg-muted"
+                  }`}
+                >
+                  {p.name}
+                </button>
+              ))}
+            </div>
+            <p className="mt-1 text-[11px] text-muted-foreground">
+              {fundedById
+                ? "Paid from this partner’s own pocket — Finance counts it once as salary cost and as their investment."
+                : "Paid from business money. Finance counts it as salary cost."}
+            </p>
+          </div>
+        )}
         {record.status !== "PAID" && (
           <div>
             <label className="text-[12px] font-bold text-muted-foreground uppercase tracking-wide">
@@ -569,7 +601,9 @@ function FinanceModal({
         )}
         {record.status === "REVIEW" && (
           <button
-            onClick={() => save({ status: "PAID", paymentReference: paymentReference.trim() || null })}
+            onClick={() =>
+              save({ status: "PAID", paymentReference: paymentReference.trim() || null, fundedById: fundedById || null })
+            }
             disabled={saving}
             className="inline-flex items-center gap-1.5 px-4 py-2 text-sm font-bold rounded-xl bg-green-600 text-white hover:bg-green-700 disabled:opacity-50"
           >

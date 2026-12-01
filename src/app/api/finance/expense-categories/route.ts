@@ -17,6 +17,7 @@ export async function GET() {
 
 const createSchema = z.object({
   name: z.string().trim().min(1).max(60),
+  kind: z.enum(["RECURRING", "ONE_TIME"]).optional(),
 });
 
 export async function POST(req: NextRequest) {
@@ -38,7 +39,7 @@ export async function POST(req: NextRequest) {
   }
 
   try {
-    const category = await prisma.expenseCategory.create({ data: { name: parsed.data.name } });
+    const category = await prisma.expenseCategory.create({ data: parsed.data });
     return NextResponse.json(category, { status: 201 });
   } catch (err) {
     const msg = err instanceof Error ? err.message : "";

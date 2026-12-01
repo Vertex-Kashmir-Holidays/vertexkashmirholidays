@@ -10,7 +10,8 @@ interface Params {
 }
 
 const patchSchema = z.object({
-  name: z.string().trim().min(1).max(60),
+  name: z.string().trim().min(1).max(60).optional(),
+  kind: z.enum(["RECURRING", "ONE_TIME"]).optional(),
 });
 
 export async function PATCH(req: NextRequest, { params }: Params) {
@@ -35,7 +36,7 @@ export async function PATCH(req: NextRequest, { params }: Params) {
   try {
     const category = await prisma.expenseCategory.update({
       where: { id },
-      data: { name: parsed.data.name },
+      data: parsed.data,
     });
     return NextResponse.json(category);
   } catch (err) {

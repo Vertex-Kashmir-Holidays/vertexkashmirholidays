@@ -2,12 +2,12 @@
 
 import { Fragment, useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
-import { IndianRupee, Wallet, Banknote, Receipt, TrendingUp, X, Info, ChevronRight } from "lucide-react";
-import { StatCard } from "@/components/ui/molecules/stat-card";
+import { IndianRupee, Wallet, Banknote, Receipt, TrendingUp, X, ChevronRight } from "lucide-react";
+import { FinanceHeader, KpiCard } from "@/components/admin/finance/FinanceUi";
+import { ListFilterToggle } from "@/components/admin/ui/ListFilterBar";
+import { cn } from "@/lib/utils";
 import { TablePagination } from "@/components/admin/ui/TablePagination";
 import { AdminSearchInput } from "@/components/ui/molecules/admin-search-input";
-import { PageHeader } from "@/components/ui/molecules/page-header";
-import { Tooltip, TooltipTrigger, TooltipContent } from "@/components/ui/atoms/tooltip";
 import { DateRangeFilter } from "@/components/admin/finance/DateRangeFilter";
 import { RevenueCostProfitChart, OnlineCashChart, TrendAreaChart } from "@/components/admin/finance/charts/FinanceChartsLazy";
 import { formatCurrency, formatCurrencyCompact } from "@/lib/format";
@@ -91,22 +91,6 @@ function fmtDate(d: string) {
   return new Date(d).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" });
 }
 
-/** Card label + an info tooltip explaining the financial term, per the CRM's
- * "not an accounting ledger" labeling requirement. */
-function TermLabel({ text, tooltip }: { text: string; tooltip: string }) {
-  return (
-    <span className="inline-flex items-center gap-1">
-      {text}
-      <Tooltip>
-        <TooltipTrigger asChild>
-          <Info className="h-3 w-3 text-muted-foreground/60" aria-label={`About ${text}`} />
-        </TooltipTrigger>
-        <TooltipContent className="max-w-64">{tooltip}</TooltipContent>
-      </Tooltip>
-    </span>
-  );
-}
-
 export function FinanceDashboardClient({
   initialBookings,
   initialTotal,
@@ -130,6 +114,8 @@ export function FinanceDashboardClient({
   const [topTours, setTopTours] = useState(initialTopTours);
   const [loading, setLoading] = useState(false);
   const [expandedId, setExpandedId] = useState<string | null>(null);
+  // Phones only: dropdown filters fold behind the filter icon.
+  const [filtersOpen, setFiltersOpen] = useState(false);
   const hasMounted = useRef(false);
 
   useEffect(() => {
@@ -251,64 +237,54 @@ export function FinanceDashboardClient({
 
   return (
     <div className="space-y-6">
-      <PageHeader
-        title="Finance"
-        description="Financial performance of completed tours — CRM calculated, based on the existing GST and payment logic."
+      <FinanceHeader
+        title="Finance Dashboard"
+        description="Sales and profit from finished tours (travel over and fully paid). Use the filters to look at a period, salesperson or tour."
       />
 
-      {/* Summary cards — completed tours only */}
-      <div className="grid grid-cols-2 lg:grid-cols-5 gap-4">
-        <StatCard
-          label="Total Booking Amount"
-          value={formatCurrencyCompact(cards.totalBookingAmount)}
+      {/* KPIs — completed tours only */}
+      <div className="grid grid-cols-2 gap-3 lg:grid-cols-5">
+        <KpiCard
+          className="col-span-2 lg:col-span-1"
+          label="Revenue"
           icon={IndianRupee}
-          accent="bg-emerald-500/10 text-emerald-600 dark:text-emerald-400"
-          sub="After discount, completed tours"
+          value={formatCurrencyCompact(cards.totalBookingAmount)}
+          hint={`${cards.count} finished tours, after discounts.`}
         />
-        <StatCard
-          label="Online / Bank"
-          value={formatCurrencyCompact(cards.totalOnlineAmount)}
-          icon={Wallet}
-          accent="bg-blue-500/10 text-blue-600 dark:text-blue-400"
-        />
-        <StatCard
-          label="Cash"
-          value={formatCurrencyCompact(cards.totalCashAmount)}
-          icon={Banknote}
-          accent="bg-amber-500/10 text-amber-600 dark:text-amber-400"
-        />
-        <StatCard
-          label={
-            <TermLabel
-              text="Total GST"
-              tooltip="Recorded GST — the GST already captured on non-cash booking payments, using the CRM's existing GST logic. Not a GST return filing figure."
-            />
-          }
-          value={formatCurrencyCompact(cards.totalGst)}
-          icon={Receipt}
-          accent="bg-purple-500/10 text-purple-600 dark:text-purple-400"
-          sub="Recorded on non-cash payments"
-        />
-        <StatCard
-          label={
-            <TermLabel
-              text="Total Profit"
-              tooltip="CRM calculated — booking total minus service cost minus GST, floored at zero. Same formula the sales-commission calculation already uses."
-            />
-          }
-          value={formatCurrencyCompact(cards.totalProfit)}
+        <KpiCard label="Collected online" icon={Wallet} value={formatCurrencyCompact(cards.totalOnlineAmount)} hint="UPI, card & bank." />
+        <KpiCard label="Collected in cash" icon={Banknote} value={formatCurrencyCompact(cards.totalCashAmount)} hint="No GST on cash." />
+        <KpiCard label="GST" icon={Receipt} value={formatCurrencyCompact(cards.totalGst)} hint="5% on online / bank payments." />
+        <KpiCard
+          label="Gross profit"
           icon={TrendingUp}
-          accent="bg-teal-500/10 text-teal-600 dark:text-teal-400"
-          sub="CRM calculated, same formula as commission"
+          tone="good"
+          value={formatCurrencyCompact(cards.totalProfit)}
+          hint={(() => {
+            const m = cards.totalBookingAmount > 0 ? Math.round((cards.totalProfit / cards.totalBookingAmount) * 1000) / 10 : null;
+            return `Revenue − tour costs − GST${m != null ? ` · ${m}% margin` : ""}.`;
+          })()}
         />
       </div>
 
       {/* Filters */}
       <div className="bg-card rounded-2xl border border-border shadow-sm p-4 flex flex-wrap items-center gap-3">
+        <div className="w-full sm:w-44 max-md:order-first max-md:flex-[1_1_calc(100%-3.25rem)]">
+          <AdminSearchInput
+            value={filters.customer}
+            onChange={(v) => setFilters((f) => ({ ...f, customer: v }))}
+            placeholder="Search customer…"
+          />
+        </div>
+        <ListFilterToggle
+          open={filtersOpen}
+          onToggle={() => setFiltersOpen((o) => !o)}
+          activeCount={[filters.dateFrom, filters.dateTo, filters.salespersonId, filters.tourId, filters.paymentMode, filters.search].filter(Boolean).length}
+        />
+        <div className={cn("contents", !filtersOpen && "max-md:hidden")}>
         <select
           value={filters.dateField}
           onChange={(e) => setFilters((f) => ({ ...f, dateField: e.target.value as "travelDate" | "createdAt" }))}
-          className="py-2 px-2.5 text-xs border border-border rounded-xl bg-muted/50 focus:outline-none focus:ring-2 focus:ring-primary/25"
+          className="py-2 px-2.5 text-xs border border-border rounded-xl bg-muted/50 focus:outline-none focus:ring-2 focus:ring-primary/25 max-md:w-[calc(50%-0.375rem)] max-md:text-[16px]"
         >
           <option value="travelDate">Travel date</option>
           <option value="createdAt">Booking date</option>
@@ -323,7 +299,7 @@ export function FinanceDashboardClient({
         <select
           value={filters.salespersonId}
           onChange={(e) => setFilters((f) => ({ ...f, salespersonId: e.target.value }))}
-          className="py-2 px-2.5 text-xs border border-border rounded-xl bg-muted/50 focus:outline-none focus:ring-2 focus:ring-primary/25"
+          className="py-2 px-2.5 text-xs border border-border rounded-xl bg-muted/50 focus:outline-none focus:ring-2 focus:ring-primary/25 max-md:w-[calc(50%-0.375rem)] max-md:text-[16px]"
         >
           <option value="">All salespeople</option>
           <option value="direct">Direct bookings</option>
@@ -336,7 +312,7 @@ export function FinanceDashboardClient({
         <select
           value={filters.tourId}
           onChange={(e) => setFilters((f) => ({ ...f, tourId: e.target.value }))}
-          className="py-2 px-2.5 text-xs border border-border rounded-xl bg-muted/50 focus:outline-none focus:ring-2 focus:ring-primary/25"
+          className="py-2 px-2.5 text-xs border border-border rounded-xl bg-muted/50 focus:outline-none focus:ring-2 focus:ring-primary/25 max-md:w-[calc(50%-0.375rem)] max-md:text-[16px]"
         >
           <option value="">All tours</option>
           <option value="custom">Custom itinerary</option>
@@ -349,25 +325,19 @@ export function FinanceDashboardClient({
         <select
           value={filters.paymentMode}
           onChange={(e) => setFilters((f) => ({ ...f, paymentMode: e.target.value as "" | "online" | "cash" }))}
-          className="py-2 px-2.5 text-xs border border-border rounded-xl bg-muted/50 focus:outline-none focus:ring-2 focus:ring-primary/25"
+          className="py-2 px-2.5 text-xs border border-border rounded-xl bg-muted/50 focus:outline-none focus:ring-2 focus:ring-primary/25 max-md:w-[calc(50%-0.375rem)] max-md:text-[16px]"
         >
           <option value="">Any payment mode</option>
           <option value="online">Online / Bank</option>
           <option value="cash">Cash</option>
         </select>
-        <div className="w-40">
-          <AdminSearchInput
-            value={filters.customer}
-            onChange={(v) => setFilters((f) => ({ ...f, customer: v }))}
-            placeholder="Customer…"
-          />
-        </div>
-        <div className="w-44">
+        <div className="w-full sm:w-44">
           <AdminSearchInput
             value={filters.search}
             onChange={(v) => setFilters((f) => ({ ...f, search: v }))}
             placeholder="Booking / reference…"
           />
+        </div>
         </div>
         {hasActiveFilters && (
           <button
@@ -382,26 +352,31 @@ export function FinanceDashboardClient({
       {/* Charts */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
         <div className="bg-card rounded-2xl border border-border shadow-sm p-4">
-          <h3 className="text-sm font-bold text-foreground mb-3">Revenue vs Cost vs Profit</h3>
+          <h3 className="text-sm font-bold text-foreground">Revenue vs tour costs vs profit</h3>
+          <p className="mb-3 text-[11px] text-muted-foreground">By travel month. Tour costs = hotels, cabs, activities.</p>
           <RevenueCostProfitChart data={monthlySeries} />
         </div>
         <div className="bg-card rounded-2xl border border-border shadow-sm p-4">
-          <h3 className="text-sm font-bold text-foreground mb-3">Online vs Cash Collections</h3>
+          <h3 className="text-sm font-bold text-foreground">Online vs cash collected</h3>
+          <p className="mb-3 text-[11px] text-muted-foreground">How guests paid, by travel month.</p>
           <OnlineCashChart data={monthlySeries} />
         </div>
         <div className="bg-card rounded-2xl border border-border shadow-sm p-4">
-          <h3 className="text-sm font-bold text-foreground mb-3">GST Recorded (Monthly)</h3>
+          <h3 className="text-sm font-bold text-foreground">GST by month</h3>
+          <p className="mb-3 text-[11px] text-muted-foreground">GST included in online / bank payments.</p>
           <TrendAreaChart data={monthlySeries.map((m) => ({ month: m.month, value: m.gst }))} color="hsl(270 60% 55%)" />
         </div>
         <div className="bg-card rounded-2xl border border-border shadow-sm p-4">
-          <h3 className="text-sm font-bold text-foreground mb-3">Profit Trend</h3>
+          <h3 className="text-sm font-bold text-foreground">Gross profit trend</h3>
+          <p className="mb-3 text-[11px] text-muted-foreground">Profit from finished tours, by travel month.</p>
           <TrendAreaChart data={monthlySeries.map((m) => ({ month: m.month, value: m.profit }))} color="hsl(158 64% 28%)" />
         </div>
       </div>
 
       {topTours.length > 0 && (
         <div className="bg-card rounded-2xl border border-border shadow-sm overflow-hidden">
-          <h3 className="text-sm font-bold text-foreground p-4 pb-0">Top Tours by Revenue</h3>
+          <h3 className="text-sm font-bold text-foreground p-4 pb-0">Top tours by revenue</h3>
+          <div className="overflow-x-auto">
           <table className="w-full text-sm mt-2">
             <thead>
               <tr className="border-b border-border text-left text-xs text-muted-foreground">
@@ -424,12 +399,45 @@ export function FinanceDashboardClient({
               ))}
             </tbody>
           </table>
+          </div>
         </div>
       )}
 
       {/* Table */}
       <div className="bg-card rounded-2xl border border-border shadow-sm overflow-hidden">
-        <div className="overflow-x-auto">
+        <h3 className="p-4 pb-0 text-sm font-bold text-foreground">Finished tours</h3>
+        {/* Phones: one card per tour. */}
+        <ul className="mt-2 divide-y divide-border md:hidden">
+          {bookings.map((b) => (
+            <li key={b.id} className="p-4 text-sm">
+              <div className="flex items-start justify-between gap-3">
+                <div className="min-w-0">
+                  <p className="truncate font-semibold text-foreground">{b.guestName}</p>
+                  <p className="text-xs text-muted-foreground">
+                    {fmtDate(b.travelDate)} · {b.salesperson ?? "Direct booking"}
+                  </p>
+                  <p className="truncate text-xs text-muted-foreground">{b.tourTitle ?? "Custom itinerary"}</p>
+                </div>
+                <div className="shrink-0 text-right">
+                  <p className="font-bold tabular-nums text-foreground">{formatCurrency(b.bookingTotal)}</p>
+                  <p className="text-xs font-semibold tabular-nums text-emerald-600 dark:text-emerald-400">
+                    +{formatCurrency(b.profit)} profit
+                  </p>
+                </div>
+              </div>
+              <div className="mt-2 flex flex-wrap gap-x-4 gap-y-0.5 text-[11px] text-muted-foreground">
+                <span>Tour costs {formatCurrency(b.serviceCost)}</span>
+                <span>GST {formatCurrency(b.gstAmount)}</span>
+                <span>Online {formatCurrency(b.onlineAmount)}</span>
+                <span>Cash {formatCurrency(b.cashAmount)}</span>
+              </div>
+            </li>
+          ))}
+          {bookings.length === 0 && !loading && (
+            <li className="p-8 text-center text-sm text-muted-foreground">No finished tours match these filters.</li>
+          )}
+        </ul>
+        <div className="hidden overflow-x-auto md:block">
           <table className="w-full text-sm">
             <thead>
               <tr className="border-b border-border text-left text-xs text-muted-foreground">
@@ -443,7 +451,7 @@ export function FinanceDashboardClient({
                 <th className="p-3 font-semibold cursor-pointer" onClick={() => toggleSort("travelDate")}>
                   Travel Date {sortBy === "travelDate" && (sortDir === "asc" ? "↑" : "↓")}
                 </th>
-                <th className="p-3 font-semibold text-right">Service Cost</th>
+                <th className="p-3 font-semibold text-right">Tour Costs</th>
                 <th className="p-3 font-semibold text-right cursor-pointer" onClick={() => toggleSort("gstAmount")}>
                   GST {sortBy === "gstAmount" && (sortDir === "asc" ? "↑" : "↓")}
                 </th>

@@ -3,6 +3,7 @@ import { z } from "zod";
 import { prisma } from "@/lib/prisma";
 import { requirePermission } from "@/lib/permissions";
 import { PAYMENT_METHODS } from "@/lib/payments/gst";
+import { paidByFields, resolvePaidBy } from "@/lib/finance/paidBy";
 
 export const dynamic = "force-dynamic";
 
@@ -38,6 +39,7 @@ const patchSchema = z.object({
   salaryRecordId: z.string().min(1).optional().nullable(),
   reference: z.string().trim().max(200).optional().nullable(),
   notes: z.string().trim().max(1000).optional().nullable(),
+  ...paidByFields,
 });
 
 export async function PATCH(req: NextRequest, { params }: Params) {
@@ -58,7 +60,14 @@ export async function PATCH(req: NextRequest, { params }: Params) {
       { status: 422 },
     );
   }
-  const { date, ...rest } = parsed.data;
+  const { date, paidById, ...rest } = parsed.data;
+  // Payer is only touched when the form sends it (null = business account).
+  let payer = {};
+  if (paidById !== undefined) {
+    const r = await resolvePaidBy({ paidById });
+    if ("error" in r) return NextResponse.json({ error: r.error }, { status: 422 });
+    payer = r;
+  }
   if (date) {
     const parsedDate = new Date(date);
     if (Number.isNaN(parsedDate.getTime())) {
@@ -69,7 +78,7 @@ export async function PATCH(req: NextRequest, { params }: Params) {
   try {
     const expense = await prisma.expense.update({
       where: { id },
-      data: { ...rest, ...(date ? { date: new Date(date) } : {}) },
+      data: { ...rest, ...payer, ...(date ? { date: new Date(date) } : {}) },
     });
     return NextResponse.json(expense);
   } catch (err) {
