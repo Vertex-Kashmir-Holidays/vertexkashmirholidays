@@ -9,6 +9,7 @@ interface Category {
   id: string;
   name: string;
   isSystem: boolean;
+  kind?: string;
 }
 
 interface Props {
@@ -42,6 +43,23 @@ export function CategoryManagerDialog({ open, onOpenChange, categories, onChange
     });
   }
 
+  // Running (monthly) vs one-time setup — drives the break-even burn rate.
+  function toggleKind(c: Category) {
+    startTransition(async () => {
+      const res = await fetch(`/api/finance/expense-categories/${c.id}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ kind: c.kind === "ONE_TIME" ? "RECURRING" : "ONE_TIME" }),
+      });
+      const j = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        toast.error(j.error ?? "Failed to update category.");
+        return;
+      }
+      onChanged();
+    });
+  }
+
   function deleteCategory(id: string) {
     startTransition(async () => {
       const res = await fetch(`/api/finance/expense-categories/${id}`, { method: "DELETE" });
@@ -68,6 +86,16 @@ export function CategoryManagerDialog({ open, onOpenChange, categories, onChange
                 {c.name}
                 {c.isSystem && <Lock className="h-3 w-3 text-muted-foreground" aria-label="System category, always kept" />}
               </span>
+              <span className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={() => toggleKind(c)}
+                disabled={isPending}
+                title="Running = repeats monthly (counted in break-even). One-time = setup spend."
+                className="rounded-lg border border-border px-2 py-0.5 text-[11px] font-semibold text-muted-foreground hover:bg-muted disabled:opacity-50"
+              >
+                {c.kind === "ONE_TIME" ? "One-time" : "Running"}
+              </button>
               {!c.isSystem && (
                 <button
                   onClick={() => deleteCategory(c.id)}
@@ -78,6 +106,7 @@ export function CategoryManagerDialog({ open, onOpenChange, categories, onChange
                   <Trash2 className="h-4 w-4" />
                 </button>
               )}
+              </span>
             </div>
           ))}
         </div>

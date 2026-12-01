@@ -23,6 +23,9 @@ const schema = z.object({
   paymentReference: z.string().trim().max(120).nullable().optional(),
   // Required when editing a field on an already-PAID record.
   correctionReason: z.string().trim().min(3).max(300).optional(),
+  // When marking PAID: the partner whose own money paid it (their investment);
+  // null/omitted = paid from the business account.
+  fundedById: z.string().max(40).nullable().optional(),
 });
 
 export async function PATCH(req: NextRequest, { params }: Params) {
@@ -73,6 +76,18 @@ export async function PATCH(req: NextRequest, { params }: Params) {
   }
 
   const performedById = guard.user.id as string;
+
+  // A partner paying a salary from their own pocket — validated before the
+  // transaction so a bad id never half-writes a payment.
+  let funder: string | null = null;
+  if (d.status === "PAID" && d.fundedById) {
+    const partner = await prisma.user.findFirst({
+      where: { id: d.fundedById, partnerSharePct: { not: null } },
+      select: { id: true },
+    });
+    if (!partner) return NextResponse.json({ error: "Paid by must be one of the business partners." }, { status: 422 });
+    funder = partner.id;
+  }
   const performedByName = (guard.user.name ?? guard.user.email) as string;
 
   const result = await prisma.$transaction(async (tx) => {
@@ -123,6 +138,37 @@ export async function PATCH(req: NextRequest, { params }: Params) {
       });
     }
 
+    // Paid by a partner: a linked Salary expense records it as their
+    // investment. Finance counts the cost once, through this SalaryRecord —
+    // expenses carrying a salaryRecordId are never added to costs again.
+    if (d.status === "PAID" && funder) {
+      const category = await tx.expenseCategory.upsert({
+        where: { name: "Salary" },
+        create: { name: "Salary", kind: "RECURRING" },
+        update: {},
+      });
+      await tx.expense.create({
+        data: {
+          date: updated.paidAt ?? new Date(),
+          categoryId: category.id,
+          amount: updated.netSalary,
+          description: `Salary ${existing.salaryMonth} — ${existing.employee.name ?? existing.employee.email}`,
+          employeeId: existing.employee.id,
+          salaryRecordId: id,
+          paidById: funder,
+          reference: d.paymentReference ?? null,
+          createdById: performedById,
+        },
+      });
+    }
+    // A corrected paid salary keeps its linked expense (partner investment) in step.
+    if (existing.status === "PAID" && isFieldEdit) {
+      await tx.expense.updateMany({
+        where: { salaryRecordId: id, deletedAt: null },
+        data: { amount: updated.netSalary },
+      });
+    }
+
     const auditAction: AuditAction | null =
       d.status === "PAID"
         ? "SALARY_PAID"
@@ -169,7 +215,7 @@ export async function PATCH(req: NextRequest, { params }: Params) {
                   },
                 }
               : {}),
-            ...(auditAction === "SALARY_PAID" ? { paymentReference: d.paymentReference ?? null } : {}),
+            ...(auditAction === "SALARY_PAID" ? { paymentReference: d.paymentReference ?? null, fundedById: funder } : {}),
           },
         },
       });

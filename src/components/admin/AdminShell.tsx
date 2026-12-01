@@ -54,6 +54,7 @@ import {
   IndianRupee,
   Receipt,
   BarChart3,
+  HeartPulse,
   PartyPopper,
   Plane,
   CalendarRange,
@@ -121,6 +122,7 @@ const PAGE_TITLES: Record<string, string> = {
   "/admin/b2b-bookings": "B2B Bookings",
   "/admin/b2b-communications": "B2B Communication",
   "/admin/finance-overview": "Finance Overview",
+  "/admin/business-health": "Business Health",
   "/admin/offers": "Occasion Offers",
 };
 
@@ -216,6 +218,12 @@ const NAV_GROUPS: { label: string | null; keys: ModuleKey[]; extra?: ExtraNavIte
         href: "/admin/finance-overview",
         label: "Overview & P&L",
         Icon: BarChart3,
+        permKey: "finance",
+      },
+      {
+        href: "/admin/business-health",
+        label: "Business Health",
+        Icon: HeartPulse,
         permKey: "finance",
       },
     ],
