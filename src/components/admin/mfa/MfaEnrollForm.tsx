@@ -31,6 +31,7 @@ export function MfaEnrollForm() {
   const [manualKey, setManualKey] = useState("");
   const [verifying, setVerifying] = useState(false);
   const [recoveryCodes, setRecoveryCodes] = useState<string[]>([]);
+  const [mfaProof, setMfaProof] = useState("");
   const [copied, setCopied] = useState(false);
   const [finishing, setFinishing] = useState(false);
   const codeFormRef = useRef<HTMLFormElement>(null);
@@ -86,6 +87,7 @@ export function MfaEnrollForm() {
         return;
       }
       setRecoveryCodes(data.recoveryCodes);
+      setMfaProof(data.mfaProof);
       setStep("recovery");
     } finally {
       setVerifying(false);
@@ -104,7 +106,7 @@ export function MfaEnrollForm() {
       // Same reason as the forced-password-change flow: a hard reload ensures
       // the middleware sees the refreshed JWT immediately, instead of a soft
       // navigation leaving it looking at a stale token.
-      await update({ mfaPending: false });
+      await update({ mfaProof });
       window.location.assign("/admin/dashboard");
     } catch {
       setFinishing(false);

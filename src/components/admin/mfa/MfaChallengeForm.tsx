@@ -53,7 +53,7 @@ export function MfaChallengeForm() {
 
       // Same reason as the forced-password-change flow: a hard reload ensures
       // the middleware sees the refreshed JWT immediately.
-      await update({ mfaPending: false });
+      await update({ mfaProof: data.mfaProof });
       window.location.assign("/admin/dashboard");
     } catch {
       setVerifying(false);

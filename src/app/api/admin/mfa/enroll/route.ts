@@ -14,7 +14,7 @@ export const dynamic = "force-dynamic";
 // + manual key. Re-enrollment is blocked once MFA is already enabled — use
 // the admin-reset path (PATCH /api/users/[id] resetMfa) instead.
 export async function POST() {
-  const guard = await requireStaff();
+  const guard = await requireStaff({ allowPending: true });
   if (guard instanceof NextResponse) return guard;
 
   const role = guard.user.role;

@@ -39,24 +39,25 @@ export const authConfig = {
           // Logged-in customer trying to reach the admin panel → send to their area.
           return Response.redirect(new URL("/account", nextUrl.origin));
         }
-        // SUPERADMIN/ADMIN must clear the TOTP challenge (enroll or verify)
-        // before reaching anything else in the admin panel.
-        if (auth.user.mfaPending && pathname !== "/admin/mfa") {
-          return Response.redirect(new URL("/admin/mfa", nextUrl.origin));
-        }
-        return true;
       }
 
-      // isAccountPath: any authenticated user may access their account area, but a
-      // customer holding a system-issued temp password must set a new one first.
-      // Coarse edge gate — the server page + API also enforce this authoritatively.
+      // SUPERADMIN/ADMIN must clear the TOTP challenge (enroll or verify) before
+      // reaching anything else — including the password change below.
+      if (auth.user.mfaPending) {
+        return pathname === "/admin/mfa"
+          ? true
+          : Response.redirect(new URL("/admin/mfa", nextUrl.origin));
+      }
+
+      // Anyone (staff or customer) holding a temp password must set a new one first.
+      // Coarse edge gate — auth() in src/lib/auth.ts enforces this authoritatively.
       if (auth.user.mustChangePassword && pathname !== "/account/change-password") {
         return Response.redirect(new URL("/account/change-password", nextUrl.origin));
       }
       return true;
     },
 
-    jwt({ token, user, trigger, session }) {
+    jwt({ token, user }) {
       if (user) {
         token.role = user.role;
         token.id = user.id;
@@ -72,19 +73,9 @@ export const authConfig = {
         token.agencyStatus = user.agencyStatus ?? null;
       }
 
-      // After the customer sets a new password, or staff clear their MFA
-      // challenge, the client calls update() so the JWT (and thus the
-      // middleware gate) immediately reflects the cleared flag.
-      if (trigger === "update" && session && typeof session === "object") {
-        const patch = session as { mustChangePassword?: unknown; mfaPending?: unknown };
-        if ("mustChangePassword" in patch) {
-          token.mustChangePassword = Boolean(patch.mustChangePassword);
-        }
-        if ("mfaPending" in patch) {
-          token.mfaPending = Boolean(patch.mfaPending);
-        }
-      }
-
+      // update() payloads come from the browser, so they are never applied here.
+      // src/lib/auth.ts clears mfaPending only against a server-issued proof, and
+      // mustChangePassword clears by signing in again with the new password.
       return token;
     },
 

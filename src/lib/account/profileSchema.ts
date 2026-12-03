@@ -10,6 +10,9 @@
 
 import { z } from "zod";
 
+/** Where a user lands after changing their own password (the login page shows a notice). */
+export const PASSWORD_CHANGED_LOGIN_URL = "/login?passwordChanged=1";
+
 export const profileFormSchema = z
   .object({
     name: z.string().trim().min(2, "Name must be at least 2 characters"),

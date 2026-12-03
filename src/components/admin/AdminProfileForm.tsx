@@ -3,13 +3,18 @@
 import { useRef, useState } from "react";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
+import { signOut } from "next-auth/react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { toast } from "sonner";
 import { Upload, Loader2, Images, Trash2, UserCircle, Save } from "lucide-react";
 import { GalleryPicker } from "@/components/admin/pages/GalleryPicker";
 import { PasswordInput } from "@/components/ui/atoms/PasswordInput";
-import { profileFormSchema, type ProfileFormValues } from "@/lib/account/profileSchema";
+import {
+  PASSWORD_CHANGED_LOGIN_URL,
+  profileFormSchema,
+  type ProfileFormValues,
+} from "@/lib/account/profileSchema";
 import type { Role } from "@/lib/rbac";
 
 interface Props {
@@ -33,7 +38,6 @@ export function AdminProfileForm({ initialName, email, initialImage, role }: Pro
     register,
     handleSubmit,
     setValue,
-    resetField,
     watch,
     formState: { errors, dirtyFields },
   } = useForm<ProfileFormValues>({
@@ -93,10 +97,13 @@ export function AdminProfileForm({ initialName, email, initialImage, role }: Pro
       const resData = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(resData.error);
 
+      // A password change ends every session, this one included.
+      if (payload.newPassword) {
+        await signOut({ callbackUrl: PASSWORD_CHANGED_LOGIN_URL });
+        return;
+      }
+
       toast.success("Profile updated.");
-      resetField("currentPassword");
-      resetField("newPassword");
-      resetField("confirmPassword");
       router.refresh();
     } catch (err) {
       toast.error(err instanceof Error && err.message ? err.message : "Update failed.");

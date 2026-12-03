@@ -1,9 +1,8 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { headers } from "next/headers";
-import { SessionProvider } from "next-auth/react";
 import { Toaster } from "sonner";
-import { auth } from "@/lib/auth";
+import { authAllowingPending } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { AccountShell } from "@/components/account/AccountShell";
 import { ThemeProvider } from "@/components/providers/ThemeProvider";
@@ -26,7 +25,7 @@ export const metadata: Metadata = {
 // <SiteAnalytics> and <CookieConsentManager> are intentionally not rendered
 // here, matching /admin.
 export default async function AccountLayout({ children }: { children: React.ReactNode }) {
-  const session = await auth();
+  const session = await authAllowingPending();
 
   if (!session?.user) {
     // Back to the page they asked for after signing in (e.g. a push notification's
@@ -59,29 +58,25 @@ export default async function AccountLayout({ children }: { children: React.Reac
   const siteSettings = await getSiteSettings();
   const showPackageRates = session.user.agencyStatus === "ACTIVE" && (await hasB2bRateCard());
 
-  // SessionProvider lets client components (e.g. the forced password-change form)
-  // call useSession().update() to refresh the JWT after a server-side change.
   return (
-    <SessionProvider session={session}>
-      <ThemeProvider
-        attribute="class"
-        defaultTheme="dark"
-        disableTransitionOnChange
-        nonce={nonce}
+    <ThemeProvider
+      attribute="class"
+      defaultTheme="dark"
+      disableTransitionOnChange
+      nonce={nonce}
+    >
+      <OfflineBanner />
+      <AccountShell
+        userName={session.user.name ?? "Traveller"}
+        userEmail={session.user.email ?? ""}
+        isB2bAgent={isB2bAgent}
+        agencyDocs={agencyDocs}
+        footerSettings={siteSettings}
+        showPackageRates={showPackageRates}
       >
-        <OfflineBanner />
-        <AccountShell
-          userName={session.user.name ?? "Traveller"}
-          userEmail={session.user.email ?? ""}
-          isB2bAgent={isB2bAgent}
-          agencyDocs={agencyDocs}
-          footerSettings={siteSettings}
-          showPackageRates={showPackageRates}
-        >
-          {children}
-        </AccountShell>
-        <Toaster richColors position="top-right" />
-      </ThemeProvider>
-    </SessionProvider>
+        {children}
+      </AccountShell>
+      <Toaster richColors position="top-right" />
+    </ThemeProvider>
   );
 }
