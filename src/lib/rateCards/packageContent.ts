@@ -32,8 +32,8 @@ const SONAMARG_DAY: ItineraryDay = {
 };
 const PAHALGAM_STAY: ItineraryDay = {
   title: "Srinagar → Pahalgam · Sightseeing",
-  body: "Check out and drive to Pahalgam (95 km, 3 hr) via the Pampore saffron fields. Afternoon visit to Aru Valley, Betaab Valley and Chandanwari by Pahalgam ABC union cab with the Union Cab option (only union vehicles run these routes). Evening by the Lidder river.",
-  highlights: ["Saffron fields", "Aru & Betaab Valley", "Chandanwari"],
+  body: "Check out and drive to Pahalgam (95 km, 3 hr) via the Pampore saffron fields. Afternoon visit to Aru Valley and Betaab Valley by Pahalgam union cab with the Union Cab option (only union vehicles run these routes; subject to access on the day). Evening by the Lidder river.",
+  highlights: ["Saffron fields", "Aru & Betaab Valley"],
   overnight: "Pahalgam",
 };
 const DEPARTURE: ItineraryDay = {
@@ -49,7 +49,7 @@ const ROUTE_SR3_PH1: ItineraryDay[] = [
   ARRIVAL,
   GULMARG_DAY,
   SONAMARG_DAY,
-  { ...PAHALGAM_STAY, body: PAHALGAM_STAY.body.replace(" via the Pampore saffron fields", "") , highlights: ["Aru Valley", "Betaab Valley", "Chandanwari"] },
+  { ...PAHALGAM_STAY, body: PAHALGAM_STAY.body.replace(" via the Pampore saffron fields", "") , highlights: ["Aru Valley", "Betaab Valley"] },
   {
     title: "Pahalgam → Srinagar Houseboat",
     body: `Check out and drive back to Srinagar, stopping at the Pampore saffron fields and Awantipora ruins. ${SHIKARA_HOUSEBOAT}`,
@@ -85,8 +85,8 @@ const ROUTE_SR3_GM1: ItineraryDay[] = [
   SONAMARG_DAY,
   {
     title: "Srinagar → Pahalgam → Srinagar",
-    body: "Day excursion to Pahalgam (95 km, 3 hr) via the Pampore saffron fields. Aru Valley, Betaab Valley and Chandanwari by Pahalgam ABC union cab with the Union Cab option (only union vehicles run these routes). Return to Srinagar in the evening.",
-    highlights: ["Saffron fields", "Aru & Betaab Valley", "Chandanwari"],
+    body: "Day excursion to Pahalgam (95 km, 3 hr) via the Pampore saffron fields. Aru Valley and Betaab Valley by Pahalgam union cab with the Union Cab option (only union vehicles run these routes; subject to access on the day). Return to Srinagar in the evening.",
+    highlights: ["Saffron fields", "Aru & Betaab Valley"],
     overnight: "Srinagar",
   },
   {
@@ -157,7 +157,7 @@ export const INCLUSIONS = [
 
 export const ADD_ON_INCLUSIONS = [
   { label: "Base + Activities", text: "1-hour Shikara ride on Dal Lake and Gulmarg Gondola Phase 1 & 2 tickets." },
-  { label: "Base + Activities + Union Cab", text: "Pahalgam ABC union cab (Aru Valley, Betaab Valley & Chandanwari)." },
+  { label: "Base + Activities + Union Cab", text: "Pahalgam union cab (Aru Valley & Betaab Valley, subject to access on the day)." },
 ];
 
 export const EXCLUSIONS = [

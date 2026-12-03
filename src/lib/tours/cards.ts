@@ -1,6 +1,6 @@
 import { formatINR } from "@/lib/accents";
 import { KASHMIR_SITE_REGIONS } from "@/lib/tours/regions";
-import { packagePartySize, publishedPackageOptions } from "@/lib/tours/content";
+import { lowestPriceForTwo, packagePartySize, publishedPackageOptions } from "@/lib/tours/content";
 import type { TourPackageOption } from "@/types/tours";
 
 // Shared bits of the <TourCard /> `tour` prop that differ for package-option
@@ -39,6 +39,25 @@ export function tourCardPricing(t: {
     old: t.priceWas ? formatINR(t.priceWas) : undefined,
     minPersons: t.minPersons,
   };
+}
+
+/** Cheapest public price for 2 persons across these tours (a package option's
+ *  2-person price, else per-person priceFrom × 2), or null when every one is
+ *  price on request. Tours priced for a bigger minimum group are skipped, so
+ *  the figure is always a real "for 2" price. */
+export function lowestVisiblePriceForTwo(
+  tours: { priceFrom: number; hidePrice: boolean; minPersons?: number | null; packageOptions: string }[],
+): number | null {
+  const prices = tours
+    .filter((t) => !t.hidePrice && packagePartySize(t.minPersons) === 2)
+    .map((t) => lowestPriceForTwo(t.packageOptions) ?? t.priceFrom * 2)
+    .filter((p) => p > 0);
+  return prices.length ? Math.min(...prices) : null;
+}
+
+/** Google title with the starting price, e.g. "Kashmir Tour Packages from ₹31,500 for 2". */
+export function titleWithPriceForTwo(title: string, priceForTwo: number | null): string | null {
+  return priceForTwo ? `${title} from ${formatINR(priceForTwo)} for 2` : null;
 }
 
 /** Price fields safe to send to the browser (client listings filter/sort on

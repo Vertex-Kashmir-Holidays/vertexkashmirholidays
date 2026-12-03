@@ -1,5 +1,5 @@
 // src/app/(public)/tours/kashmir-tour-packages-from/[city]/page.tsx
-import { tourCardPricing } from "@/lib/tours/cards";
+import { lowestVisiblePriceForTwo, tourCardPricing } from "@/lib/tours/cards";
 //
 // SEO discovery layer for origin-city searches ("Kashmir tour packages from
 // Mumbai" etc.) — see .ai docs / conversation history for the product
@@ -11,9 +11,11 @@ import { tourCardPricing } from "@/lib/tours/cards";
 // genuinely distinct per-city travel-route copy and FAQs (not a template with
 // the city name swapped), to avoid thin/doorway content.
 import type { Metadata } from "next";
+import { cache } from "react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { prisma } from "@/lib/prisma";
+import { formatINR } from "@/lib/accents";
 import { KASHMIR_SITE_REGIONS } from "@/lib/tours/regions";
 import { compareToursForCards } from "@/lib/tours/ordering";
 import { buildMetadata, SITE_URL } from "@/lib/seo";
@@ -44,13 +46,30 @@ export async function generateStaticParams() {
   return ORIGIN_CITIES.map((c) => ({ city: c.slug }));
 }
 
+// The 6 tours every city page shows — shared by generateMetadata() and the page.
+// Tours with a visible price come first, so the price in the Google title is
+// always on the page; then the same order as /tours (src/lib/tours/ordering.ts).
+const getCityPageTours = cache(async () =>
+  (
+    await prisma.tour.findMany({
+      where: { published: true, region: { in: KASHMIR_SITE_REGIONS } },
+      include: { destinations: { include: { destination: { select: { name: true } } } } },
+    })
+  )
+    .sort((a, b) => Number(a.hidePrice) - Number(b.hidePrice) || compareToursForCards(a, b))
+    .slice(0, 6),
+);
+
 export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
   const { city: slug } = await params;
   const city = getOriginCityBySlug(slug);
   if (!city) return buildMetadata({ title: "Not Found", description: "", noindex: true });
 
+  // "+ flights" because packages never include them — a bare price next to
+  // "from Mumbai" would read as if they did.
+  const price = lowestVisiblePriceForTwo(await getCityPageTours());
   return buildMetadata({
-    title: city.metaTitle,
+    title: price ? `${city.metaTitle}: ${formatINR(price)} for 2 + flights` : city.metaTitle,
     description: city.metaDescription,
     canonical: `${SITE_URL}/tours/kashmir-tour-packages-from/${city.slug}`,
   });
@@ -61,15 +80,7 @@ export default async function KashmirFromCityPage({ params }: PageProps) {
   const city = getOriginCityBySlug(slug);
   if (!city) notFound();
 
-  // Same deterministic order as /tours and the homepage (src/lib/tours/ordering.ts).
-  const tours = (
-    await prisma.tour.findMany({
-      where: { published: true, region: { in: KASHMIR_SITE_REGIONS } },
-      include: { destinations: { include: { destination: { select: { name: true } } } } },
-    })
-  )
-    .sort(compareToursForCards)
-    .slice(0, 6);
+  const tours = await getCityPageTours();
   if (tours.length === 0) notFound();
 
   // Factual flight/train data comes from the single central source — never

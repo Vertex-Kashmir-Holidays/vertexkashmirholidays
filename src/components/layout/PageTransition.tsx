@@ -7,8 +7,10 @@ import { usePathname } from "next/navigation";
 export function PageTransition({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
 
+  // initial={false}: no fade on the first load. Otherwise the server HTML ships
+  // the whole page at opacity 0 until hydration, which delays LCP.
   return (
-    <AnimatePresence mode="wait">
+    <AnimatePresence mode="wait" initial={false}>
       <motion.div
         key={pathname}
         initial={{ opacity: 0 }}

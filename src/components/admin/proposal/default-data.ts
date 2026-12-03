@@ -235,7 +235,7 @@ export const DEFAULT_PROPOSAL_DATA: ProposalData = {
       vehicleLuxury: "✓",
       count: "1",
       seating: "Union taxi",
-      usedFor: "Pahalgam valley taxis — Aru, Betaab, Chandanwari",
+      usedFor: "Pahalgam valley taxis — Aru, Betaab",
       duration: "Day 4",
     },
     {
@@ -413,7 +413,7 @@ export const DEFAULT_SINGLE_PROPOSAL_DATA: ProposalData = {
       id: "sday-2",
       title: "Pahalgam Sightseeing",
       dateLabel: "",
-      body: "Full-day exploration of Aru Valley, Betaab Valley and Chandanwari as per local conditions and vehicle regulations. Enjoy the beautiful meadows, mountains and Lidder River surroundings.",
+      body: "Full-day exploration of Aru Valley and Betaab Valley as per local conditions and vehicle regulations. Enjoy the beautiful meadows, mountains and Lidder River surroundings.",
       stayLabel: "Pahalgam",
       highlightsLine: "",
       mealsLabel: "Breakfast, Dinner",

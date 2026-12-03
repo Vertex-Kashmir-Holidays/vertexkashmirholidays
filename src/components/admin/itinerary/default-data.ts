@@ -259,7 +259,7 @@ export const DEFAULT_ITINERARY_DATA: ItineraryData = {
     {
       id: "exc-4",
       category: "Local taxis",
-      text: "Union vehicles at Aru, Betaab, Chandanwari and Thajiwas",
+      text: "Union vehicles at Aru, Betaab and Thajiwas",
     },
     { id: "exc-5", category: "Personal", text: "Lunch, snacks and drinks" },
     { id: "exc-6", category: "Personal", text: "Laundry, tips, phone and shopping" },
