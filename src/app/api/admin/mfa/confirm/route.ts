@@ -8,6 +8,7 @@ import { prisma } from "@/lib/prisma";
 import { decryptMfaSecret } from "@/lib/security/mfaCrypto";
 import { verifyTotp } from "@/lib/security/mfaTotp";
 import { TOTP_CODE_REGEX } from "@/lib/security/mfaValidation";
+import { createMfaProof } from "@/lib/security/sessionProof";
 import { rateLimit, tooManyRequests } from "@/lib/ratelimit";
 
 export const dynamic = "force-dynamic";
@@ -32,7 +33,7 @@ function generateRecoveryCode(): string {
 // success, enables MFA and issues one-time recovery codes (shown once, only
 // their bcrypt hashes are ever stored).
 export async function POST(req: NextRequest) {
-  const guard = await requireStaff();
+  const guard = await requireStaff({ allowPending: true });
   if (guard instanceof NextResponse) return guard;
 
   const role = guard.user.role;
@@ -87,5 +88,9 @@ export async function POST(req: NextRequest) {
     }),
   ]);
 
-  return NextResponse.json({ success: true, recoveryCodes });
+  return NextResponse.json({
+    success: true,
+    recoveryCodes,
+    mfaProof: await createMfaProof(guard.user.id),
+  });
 }

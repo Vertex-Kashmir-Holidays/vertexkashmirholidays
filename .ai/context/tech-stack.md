@@ -72,6 +72,7 @@ Staff/admin accounts additionally support **TOTP-based MFA** as a second factor 
 
 - Google sign-in (either surface) is a customer-only convenience path — never a staff auth path. Don't relax the `isAllowedGoogleDomain` / `isStaff` checks inside `resolveGoogleCustomer`.
 - All three providers must resolve to the same session shape (`role`, `mustChangePassword`) — don't special-case one provider's session payload.
+- Use `auth()` for access checks. `authAllowingPending()` is only for finishing sign-in (MFA, forced password change), the layouts around it, post-login routing and the public checkout.
 - Session/RBAC enforcement on top of whichever provider authenticated the user follows the three-layer model in `../instructions/coding-standards.md` → Security (edge middleware → admin layout → `requirePermission` in API routes) — don't collapse those layers.
 
 ---

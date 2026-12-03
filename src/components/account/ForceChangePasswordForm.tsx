@@ -1,13 +1,14 @@
 "use client";
 
 import { useState } from "react";
-import { useSession } from "next-auth/react";
+import { signOut } from "next-auth/react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import { toast } from "sonner";
 import { Loader2, ShieldCheck } from "lucide-react";
 import { PasswordInput } from "@/components/ui/atoms/PasswordInput";
+import { PASSWORD_CHANGED_LOGIN_URL } from "@/lib/account/profileSchema";
 
 const schema = z
   .object({
@@ -21,7 +22,6 @@ const schema = z
 type FormValues = z.infer<typeof schema>;
 
 export function ForceChangePasswordForm() {
-  const { update } = useSession();
   const [saving, setSaving] = useState(false);
 
   const {
@@ -41,13 +41,8 @@ export function ForceChangePasswordForm() {
       const data = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(data.error);
 
-      // Refresh the JWT so the middleware gate clears immediately, then do a full
-      // page reload. A soft navigation (router.replace/refresh) leaves the App
-      // Router RSC cache and edge middleware seeing a stale token, which makes
-      // subsequent /account links bounce back to this gate and appear stuck.
-      await update({ mustChangePassword: false });
-      toast.success("Password updated. Welcome!");
-      window.location.assign("/account");
+      // The old session is already dead server-side (password fingerprint).
+      await signOut({ callbackUrl: PASSWORD_CHANGED_LOGIN_URL });
     } catch (err) {
       toast.error(err instanceof Error && err.message ? err.message : "Update failed.");
     } finally {
@@ -106,7 +101,7 @@ export function ForceChangePasswordForm() {
         className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-primary px-5 py-2.5 text-sm font-bold text-primary-foreground shadow-soft transition hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-60"
       >
         {saving && <Loader2 className="h-4 w-4 animate-spin" />}
-        Set password &amp; continue
+        Set password
       </button>
     </form>
   );

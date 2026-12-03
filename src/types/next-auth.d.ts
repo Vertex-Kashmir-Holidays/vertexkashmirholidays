@@ -29,6 +29,8 @@ declare module "next-auth/jwt" {
     role: Role;
     mustChangePassword?: boolean;
     mfaPending?: boolean;
+    // Set at sign-in; a mismatch with the stored password ends the session.
+    passwordFingerprint?: string;
     agencyStatus?: B2BAgentStatus | null;
   }
 }

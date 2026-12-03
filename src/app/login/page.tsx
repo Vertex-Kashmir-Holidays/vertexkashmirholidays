@@ -1,6 +1,6 @@
 import { redirect } from "next/navigation";
 import { headers } from "next/headers";
-import { auth } from "@/lib/auth";
+import { authAllowingPending } from "@/lib/auth";
 import { isStaff } from "@/lib/rbac";
 import { AuthScreen } from "@/components/auth/AuthScreen";
 import { getReviewStats } from "@/lib/reviews";
@@ -10,7 +10,7 @@ export const dynamic = "force-dynamic";
 export default async function LoginPage() {
   // Already signed in? Don't show the login form again — send them to where
   // they belong (staff → admin, customers → their account).
-  const session = await auth();
+  const session = await authAllowingPending();
   if (session?.user) {
     redirect(isStaff(session.user.role) ? "/admin/dashboard" : "/account");
   }

@@ -4,7 +4,7 @@ import { redirect } from "next/navigation";
 import { ChevronRight } from "lucide-react";
 import { prisma } from "@/lib/prisma";
 import { getSiteSettings } from "@/lib/siteSettings";
-import { auth } from "@/lib/auth";
+import { authAllowingPending } from "@/lib/auth";
 import { BookingForm } from "@/components/booking/BookingForm";
 import { parseJson } from "@/lib/tours/content";
 
@@ -24,7 +24,7 @@ export default async function BookingPage({
 
   if (!tourSlug) redirect("/tours");
 
-  const session = await auth();
+  const session = await authAllowingPending();
 
   const [tour, settings, customer] = await Promise.all([
     prisma.tour.findFirst({

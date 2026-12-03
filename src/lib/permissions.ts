@@ -5,7 +5,7 @@ import { unstable_cache } from "next/cache";
 import type { Session } from "next-auth";
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
-import { auth } from "@/lib/auth";
+import { auth, authAllowingPending } from "@/lib/auth";
 import {
   type Action,
   type ModuleKey,
@@ -69,9 +69,12 @@ export type AuthorizedSession = Session;
 /**
  * Guard for endpoints that any staff member may use but which aren't tied to a
  * single module (e.g. file uploads). Returns the session or a 401/403.
+ * `allowPending` is only for the MFA routes, which must work before MFA is cleared.
  */
-export async function requireStaff(): Promise<AuthorizedSession | NextResponse> {
-  const session = await auth();
+export async function requireStaff({ allowPending = false } = {}): Promise<
+  AuthorizedSession | NextResponse
+> {
+  const session = allowPending ? await authAllowingPending() : await auth();
   if (!session?.user) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }

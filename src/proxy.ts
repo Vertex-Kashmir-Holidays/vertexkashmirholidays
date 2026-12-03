@@ -234,9 +234,13 @@ export default function middleware(req: NextRequest) {
 
 // Match all routes except Next.js internal static assets and image optimisation
 // endpoints. The 'missing' clause skips RSC prefetch requests (they're not HTML
-// documents and don't need a nonce injected).
+// documents and don't need a nonce injected) — except under /admin, /account and
+// /api, where skipping would let a hand-added prefetch header bypass the auth gate.
 export const config = {
   matcher: [
+    "/admin/:path*",
+    "/account/:path*",
+    "/api/:path*",
     {
       source:
         "/((?!_next/static|_next/image|favicon\\.ico|.*\\.(?:svg|png|jpg|jpeg|gif|webp|ico|woff2?)$).*)",

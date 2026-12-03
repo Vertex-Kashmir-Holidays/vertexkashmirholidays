@@ -3,7 +3,7 @@ import { z } from "zod";
 import bcrypt from "bcryptjs";
 import Razorpay from "razorpay";
 import { prisma } from "@/lib/prisma";
-import { auth } from "@/lib/auth";
+import { authAllowingPending } from "@/lib/auth";
 import { getSiteSettings } from "@/lib/siteSettings";
 import { sendMail, ADMIN_COPY, bookingRequestReceivedHtml, bookingRequestReceivedText } from "@/lib/mail";
 import { rateLimit, clientIp, tooManyRequests } from "@/lib/ratelimit";
@@ -278,7 +278,7 @@ export async function POST(req: NextRequest) {
     receipt: `vkh_${Date.now()}`,
   });
 
-  const session = await auth();
+  const session = await authAllowingPending();
   const userId = session?.user?.id ?? null;
 
   // Booking.amount stores the canonical TOTAL; the payment ledger records what was

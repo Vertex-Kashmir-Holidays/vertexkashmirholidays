@@ -7,6 +7,7 @@ import { prisma } from "@/lib/prisma";
 import { decryptMfaSecret } from "@/lib/security/mfaCrypto";
 import { verifyTotp } from "@/lib/security/mfaTotp";
 import { TOTP_CODE_REGEX } from "@/lib/security/mfaValidation";
+import { createMfaProof } from "@/lib/security/sessionProof";
 import { rateLimit, tooManyRequests } from "@/lib/ratelimit";
 
 export const dynamic = "force-dynamic";
@@ -21,7 +22,7 @@ const bodySchema = z.object({
 // the actual brute-force surface on a 6-digit code, so it's rate-limited by
 // user id (they've already proven the password; this is the second factor).
 export async function POST(req: NextRequest) {
-  const guard = await requireStaff();
+  const guard = await requireStaff({ allowPending: true });
   if (guard instanceof NextResponse) return guard;
 
   const role = guard.user.role;
@@ -53,7 +54,7 @@ export async function POST(req: NextRequest) {
   if (TOTP_CODE_REGEX.test(input)) {
     const secretBase32 = decryptMfaSecret(user.mfaSecret);
     if (verifyTotp(secretBase32, input, user.email)) {
-      return NextResponse.json({ success: true });
+      return NextResponse.json({ success: true, mfaProof: await createMfaProof(guard.user.id) });
     }
     return NextResponse.json({ error: "Incorrect code. Please try again." }, { status: 400 });
   }
@@ -70,7 +71,11 @@ export async function POST(req: NextRequest) {
         where: { id: rc.id },
         data: { usedAt: new Date() },
       });
-      return NextResponse.json({ success: true, usedRecoveryCode: true });
+      return NextResponse.json({
+        success: true,
+        usedRecoveryCode: true,
+        mfaProof: await createMfaProof(guard.user.id),
+      });
     }
   }
 

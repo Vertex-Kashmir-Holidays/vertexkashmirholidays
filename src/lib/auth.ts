@@ -1,4 +1,4 @@
-import NextAuth from "next-auth";
+import NextAuth, { type Session } from "next-auth";
 import Credentials from "next-auth/providers/credentials";
 import Google from "next-auth/providers/google";
 import { randomUUID } from "crypto";
@@ -10,6 +10,7 @@ import { authConfig } from "@/lib/auth.config";
 import { isStaff } from "@/lib/rbac";
 import { isAllowedCustomerEmailDomain } from "@/lib/auth/validation";
 import { isAccountBlocked } from "@/lib/auth/accountAccess";
+import { isValidMfaProof, passwordFingerprint } from "@/lib/security/sessionProof";
 import { rateLimit, clientIp } from "@/lib/ratelimit";
 import { verifyTurnstile } from "@/lib/security/turnstile";
 import { env } from "@/lib/env";
@@ -76,27 +77,37 @@ async function verifyGoogleIdToken(idToken: string) {
   }
 }
 
-export const { handlers, auth, signIn, signOut } = NextAuth({
+const nextAuth = NextAuth({
   ...authConfig,
 
   callbacks: {
     ...authConfig.callbacks,
 
     // JWT sessions are self-contained, so without this a user deleted or
-    // suspended after signing in would keep working until the token expired.
+    // suspended after signing in — or whose password has since changed — would
+    // keep working until the token expired.
     // Re-checks the account on every session read (server auth(), API routes,
     // /api/auth/session) — returning null makes Auth.js clear the session
     // cookie, logging them out. Node-only: the edge proxy uses the plain
     // authConfig callback, and the admin/account layouts call this auth().
     async jwt(params) {
       const token = await authConfig.callbacks.jwt(params);
-      if (params.user || typeof token.id !== "string") return token;
+      if (typeof token.id !== "string") return token;
 
       const account = await prisma.user.findUnique({
         where: { id: token.id },
-        select: { deletedAt: true, agencyStatus: true },
+        select: { deletedAt: true, agencyStatus: true, passwordHash: true },
       });
       if (!account || isAccountBlocked(account)) return null;
+
+      const fingerprint = passwordFingerprint(account.passwordHash);
+      if (params.user) token.passwordFingerprint = fingerprint;
+      else if (token.passwordFingerprint !== fingerprint) return null;
+
+      if (params.trigger === "update" && token.mfaPending) {
+        const proof = (params.session as { mfaProof?: unknown } | null)?.mfaProof;
+        if (await isValidMfaProof(proof, token.id)) token.mfaPending = false;
+      }
       return token;
     },
 
@@ -220,3 +231,21 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
     }),
   ],
 });
+
+export const { handlers, signIn, signOut } = nextAuth;
+
+/**
+ * The session even if sign-in isn't finished (MFA code or forced password change
+ * still due). Only for the pages/routes that complete those steps, the layouts
+ * around them, post-login routing and the public checkout. Everything else: auth().
+ */
+export function authAllowingPending(): Promise<Session | null> {
+  return nextAuth.auth();
+}
+
+/** The current session, or null until MFA and any forced password change are done. */
+export async function auth(): Promise<Session | null> {
+  const session = await authAllowingPending();
+  if (session?.user?.mfaPending || session?.user?.mustChangePassword) return null;
+  return session;
+}
