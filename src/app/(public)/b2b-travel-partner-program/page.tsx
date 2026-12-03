@@ -39,6 +39,7 @@ import { B2bRegisterButton } from "@/components/b2b/B2bRegisterButton";
 import { B2bRegisterModal } from "@/components/b2b/B2bRegisterModal";
 import { B2bYoutubeEmbed } from "@/components/b2b/B2bYoutubeEmbed";
 import { B2B_VIDEO_ID, B2B_VIDEO_TITLE } from "@/lib/b2b/videoConfig";
+import { B2B_ACTIVITY_TERMS, B2B_ACTIVITY_TERMS_EFFECTIVE } from "@/lib/b2b/activityTerms";
 
 // Static marketing/SEO page — no CMS model behind it (unlike Home/Contact),
 // so revalidating on the standard ISR window is enough; only the contact
@@ -119,7 +120,7 @@ const FAQS: { question: string; answer: string }[] = [
   {
     question: "What services can B2B partners book?",
     answer:
-      "Partners can book Kashmir tour packages, hotels, houseboats, airport transfers, private transportation, local sightseeing across destinations like Gulmarg, Pahalgam, Sonamarg, Doodhpathri and Yusmarg, activities including the Gulmarg Gondola, honeymoon packages, family holidays, group tours, fully customised itineraries and on-ground Kashmir support.",
+      "Partners can book Kashmir tour packages, hotels, houseboats, airport transfers, private transportation, local sightseeing across destinations like Gulmarg, Pahalgam and Sonamarg, activities including the Gulmarg Gondola, honeymoon packages, family holidays, group tours, fully customised itineraries and on-ground Kashmir support.",
   },
   {
     question: "How do I request a B2B quotation?",
@@ -198,7 +199,7 @@ const SERVICES: { label: string; icon: typeof Hotel; href?: string }[] = [
 // Single consolidated destinations line, rendered as a full-width band below
 // the grid, rather than a separate grid tile per place.
 const DESTINATIONS_SUMMARY =
-  "Srinagar, Gulmarg, Pahalgam, Sonamarg, Doodhpathri, Yusmarg & more Kashmir destinations";
+  "Srinagar, Gulmarg, Pahalgam, Sonamarg & more Kashmir destinations";
 
 const BENEFITS = [
   "Competitive B2B net rates",
@@ -820,6 +821,24 @@ export default async function B2bTravelPartnerProgramPage() {
               </li>
             ))}
           </ul>
+          <div className="mx-auto mt-8 max-w-2xl rounded-2xl border border-border bg-card p-5 shadow-card sm:p-6">
+            <p className="text-[13.5px] font-semibold text-foreground">Partner activity</p>
+            <p className="mt-1.5 text-[13px] leading-relaxed text-muted-foreground">
+              B2B access is kept for active partners. A partner account is made inactive in these cases:
+            </p>
+            <ul className="mt-3 space-y-2">
+              {B2B_ACTIVITY_TERMS.map((t) => (
+                <li key={t} className="flex items-start gap-2.5 text-[13px] leading-relaxed text-muted-foreground">
+                  <CheckCircle2 className="mt-0.5 h-3.5 w-3.5 shrink-0 text-primary" strokeWidth={2} />
+                  {t}
+                </li>
+              ))}
+            </ul>
+            <p className="mt-3 text-[12.5px] leading-relaxed text-muted-foreground">
+              {B2B_ACTIVITY_TERMS_EFFECTIVE} Partners are reminded 2 weeks before each review, and
+              bookings already confirmed are not affected.
+            </p>
+          </div>
         </section>
 
         {/* 8c. Confidentiality & responsible use */}

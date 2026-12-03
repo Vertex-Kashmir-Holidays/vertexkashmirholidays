@@ -120,9 +120,9 @@ const TRIP_PLANNER_EXAMPLES: Record<string, BannerExample> = {
     kicker: "Local transport",
     title: "Pahalgam & Sonamarg sightseeing by union cab",
     subtitle: "Booked for you, before you arrive",
-    body: "Aru, Betaab Valley and Chandanwari in Pahalgam, and Thajiwas Glacier / Zero Point in Sonamarg, are reached by local union taxis. Add them to your plan and we'll arrange them.",
+    body: "Aru and Betaab valleys in Pahalgam, and Thajiwas Glacier / Zero Point in Sonamarg, are reached by local union taxis. Add them to your plan and we'll arrange them.",
     features: [
-      { icon: "car", title: "ABC Union", text: "Aru, Betaab & Chandanwari" },
+      { icon: "car", title: "ABC Union", text: "Aru & Betaab" },
       { icon: "mountain", title: "Sonamarg Union", text: "Thajiwas & Zero Point" },
       { icon: "calendar", title: "Pre-booked", text: "No waiting on the day" },
     ],

@@ -4,24 +4,24 @@ import { useEffect, useRef, useState, useTransition } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
-import {
-  Search,
-  ChevronDown,
-  User,
-  ClipboardList,
-  Trash2,
-  Loader2,
-  AlertTriangle,
-  X,
-  IndianRupee,
-  TrendingUp,
-  Wallet,
-  Ban,
-  Banknote,
-} from "lucide-react";
+import { User, ClipboardList, Trash2, Loader2, AlertTriangle, X } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { TablePagination } from "@/components/admin/ui/TablePagination";
-import { StatCard } from "@/components/ui/molecules/stat-card";
+import { AdminSearchInput } from "@/components/ui/molecules/admin-search-input";
+import {
+  Select,
+  SelectTrigger,
+  SelectValue,
+  SelectContent,
+  SelectItem,
+} from "@/components/ui/organisms/select";
+import {
+  LIST_FILTER_TRIGGER,
+  ListRefreshButton,
+  ListResultsCount,
+} from "@/components/admin/ui/ListFilterBar";
+import { BookingStatsPanel } from "@/components/admin/bookings/BookingStatsPanel";
+import type { BookingCardStats } from "@/lib/bookings/cardStats";
 import { isBookingCompleted } from "@/lib/bookings/finance";
 import { ConfirmDialog } from "@/components/admin/connect/ConfirmDialog";
 
@@ -48,22 +48,38 @@ interface Booking {
   convertedBy: string | null;
 }
 
-interface BookingCardStats {
-  isAdmin: boolean;
-  bookingsCount: { all: number; month: number };
-  bookingsTotal: { all: number; month: number };
-  cancelledBookings: { all: number; month: number };
-  bookingsProfit?: { all: number; month: number };
-  myCommission?: { all: number; month: number };
-  paidCommission?: { all: number; month: number };
-}
-
 interface Props {
   initialBookings: Booking[];
   totalCount: number;
   canDelete: boolean;
   isAdmin: boolean;
   cardStats: BookingCardStats | null;
+  /** Salespeople bookings can be "converted by" — admins only (sales see their own). */
+  staffOptions: { id: string; name: string }[];
+}
+
+const monthLabel = (ym: string) =>
+  new Date(`${ym}-01T00:00:00Z`).toLocaleDateString("en-IN", { month: "short", year: "numeric", timeZone: "UTC" });
+
+/** "YYYY-MM" months from `from` to `to`, newest first. */
+function monthRange(from: string, to: string): string[] {
+  const out: string[] = [];
+  let [y, m] = from.split("-").map(Number);
+  const [ty, tm] = to.split("-").map(Number);
+  while (y < ty || (y === ty && m <= tm)) {
+    out.push(`${y}-${String(m).padStart(2, "0")}`);
+    if (++m > 12) {
+      m = 1;
+      y++;
+    }
+  }
+  return out.reverse();
+}
+
+function addMonths(ym: string, n: number): string {
+  const [y, m] = ym.split("-").map(Number);
+  const t = y * 12 + (m - 1) + n;
+  return `${Math.floor(t / 12)}-${String((t % 12) + 1).padStart(2, "0")}`;
 }
 
 const STATUS_STYLES: Record<BookingStatus, string> = {
@@ -128,12 +144,41 @@ export function BookingsClient({
   canDelete,
   isAdmin,
   cardStats,
+  staffOptions,
 }: Props) {
   const router = useRouter();
   const [isPending, startTransition] = useTransition();
   const [search, setSearch] = useState("");
   const [debouncedSearch, setDebouncedSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState("ALL");
+  const [stageFilter, setStageFilter] = useState("ALL");
+  const [paymentFilter, setPaymentFilter] = useState("ALL");
+  const [travelMonth, setTravelMonth] = useState("ALL");
+  const [bookedMonth, setBookedMonth] = useState("ALL");
+  const [convertedBy, setConvertedBy] = useState("ALL");
+  const [sort, setSort] = useState("booked_desc");
+  const filtersActive =
+    statusFilter !== "ALL" ||
+    stageFilter !== "ALL" ||
+    paymentFilter !== "ALL" ||
+    travelMonth !== "ALL" ||
+    bookedMonth !== "ALL" ||
+    convertedBy !== "ALL" ||
+    sort !== "booked_desc";
+  function clearFilters() {
+    setStatusFilter("ALL");
+    setStageFilter("ALL");
+    setPaymentFilter("ALL");
+    setTravelMonth("ALL");
+    setBookedMonth("ALL");
+    setConvertedBy("ALL");
+    setSort("booked_desc");
+  }
+  // Month choices: bookings from the first month with data; trips up to a year ahead.
+  const currentMonth = (cardStats?.today ?? new Date().toISOString()).slice(0, 7);
+  const firstMonth = cardStats?.months[0]?.month ?? currentMonth;
+  const bookedMonths = monthRange(firstMonth, currentMonth);
+  const travelMonths = monthRange(firstMonth, addMonths(currentMonth, 12));
   // Booking awaiting the "cancel this booking?" confirmation (Cancel or Refund).
   const [confirmCancel, setConfirmCancel] = useState<Booking | null>(null);
   const [selected, setSelected] = useState<Booking | null>(null);
@@ -163,13 +208,19 @@ export function BookingsClient({
   // pagination's auto-clamp when the filtered set shrank.
   useEffect(() => {
     setPage(1);
-  }, [debouncedSearch, statusFilter]);
+  }, [debouncedSearch, statusFilter, stageFilter, paymentFilter, travelMonth, bookedMonth, convertedBy, sort]);
 
   async function fetchBookings() {
     setLoading(true);
     try {
       const params = new URLSearchParams({ page: String(page), pageSize: String(pageSize) });
       if (statusFilter !== "ALL") params.set("status", statusFilter);
+      if (stageFilter !== "ALL") params.set("stage", stageFilter);
+      if (paymentFilter !== "ALL") params.set("payment", paymentFilter);
+      if (travelMonth !== "ALL") params.set("travelMonth", travelMonth);
+      if (bookedMonth !== "ALL") params.set("bookedMonth", bookedMonth);
+      if (convertedBy !== "ALL") params.set("convertedBy", convertedBy);
+      if (sort !== "booked_desc") params.set("sort", sort);
       if (debouncedSearch) params.set("search", debouncedSearch);
       const res = await fetch(`/api/bookings?${params.toString()}`);
       if (!res.ok) throw new Error();
@@ -192,7 +243,7 @@ export function BookingsClient({
     }
     fetchBookings();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [page, pageSize, statusFilter, debouncedSearch]);
+  }, [page, pageSize, statusFilter, stageFilter, paymentFilter, travelMonth, bookedMonth, convertedBy, sort, debouncedSearch]);
 
   function changePageSize(n: number) {
     setPageSize(n);
@@ -259,94 +310,113 @@ export function BookingsClient({
         </div>
       </div>
 
-      {cardStats && (
-        <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
-          <StatCard
-            label={cardStats.isAdmin ? "Bookings" : "My Bookings"}
-            value={cardStats.bookingsCount.all}
-            sub={`${cardStats.bookingsCount.month} this month`}
-            icon={User}
-            accent="bg-blue-500/10 text-blue-600 dark:text-blue-400"
-          />
-          <StatCard
-            label="Bookings Total"
-            value={fmtINR(cardStats.bookingsTotal.all)}
-            sub={`${fmtINR(cardStats.bookingsTotal.month)} this month`}
-            icon={IndianRupee}
-            accent="bg-emerald-500/10 text-emerald-600 dark:text-emerald-400"
-          />
-          {cardStats.isAdmin && cardStats.bookingsProfit && (
-            <StatCard
-              label="Booking Profit"
-              value={fmtINR(cardStats.bookingsProfit.all)}
-              sub={`${fmtINR(cardStats.bookingsProfit.month)} this month`}
-              icon={TrendingUp}
-              accent="bg-purple-500/10 text-purple-600 dark:text-purple-400"
-            />
-          )}
-          <StatCard
-            label="Cancelled Bookings"
-            value={cardStats.cancelledBookings.all}
-            sub={`${cardStats.cancelledBookings.month} this month`}
-            icon={Ban}
-            accent="bg-red-500/10 text-red-600 dark:text-red-400"
-          />
-          {!cardStats.isAdmin && (
-            <>
-              <StatCard
-                label="My Commission"
-                value={fmtINR(cardStats.myCommission?.all ?? 0)}
-                sub={`${fmtINR(cardStats.myCommission?.month ?? 0)} this month · earned, awaiting payout`}
-                icon={Wallet}
-                accent="bg-amber-500/10 text-amber-600 dark:text-amber-400"
-              />
-              <StatCard
-                label="Earned Commission"
-                value={fmtINR(cardStats.paidCommission?.all ?? 0)}
-                sub={`${fmtINR(cardStats.paidCommission?.month ?? 0)} this month · paid out to you`}
-                icon={Banknote}
-                accent="bg-emerald-500/10 text-emerald-600 dark:text-emerald-400"
-              />
-            </>
-          )}
-        </div>
-      )}
+      {cardStats && <BookingStatsPanel stats={cardStats} />}
 
       <div className="bg-card rounded-2xl border border-border shadow-sm">
-        {/* Filters */}
-        <div className="flex flex-col sm:flex-row gap-3 p-4">
-          <div className="relative flex-1">
-            <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
-            <input
-              type="text"
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              placeholder="Search by name, email, ref, order ID..."
-              className="w-full pl-9 pr-4 py-2 text-sm border border-border rounded-xl focus:outline-none focus:ring-2 focus:ring-primary/25 focus:border-primary transition bg-muted/50"
+        {/* Filters — same layout as Leads/Proposals (see ListFilterBar). */}
+        <div className="flex flex-wrap gap-3 p-4">
+          <AdminSearchInput
+            value={search}
+            onChange={setSearch}
+            placeholder="Search by name, email, ref, order ID..."
+            className="min-w-[180px] max-md:order-first max-md:min-w-0"
+          />
+          <FilterSelect
+            label="Filter by status"
+            value={statusFilter}
+            onChange={setStatusFilter}
+            options={[
+              ["ALL", "All status"],
+              ["PENDING", "Pending"],
+              ["CONFIRMED", "Confirmed"],
+              ["PAID", "Paid"],
+              ["FAILED", "Failed"],
+              ["CANCELLED", "Cancelled"],
+              ["REFUNDED", "Refunded"],
+            ]}
+          />
+          <FilterSelect
+            label="Filter by trip stage"
+            value={stageFilter}
+            onChange={setStageFilter}
+            options={[
+              ["ALL", "All trips"],
+              ["upcoming", "Upcoming"],
+              ["ongoing", "On trip now"],
+              ["completed", "Completed"],
+            ]}
+          />
+          <FilterSelect
+            label="Filter by payment"
+            value={paymentFilter}
+            onChange={setPaymentFilter}
+            options={[
+              ["ALL", "All payments"],
+              ["PENDING", "Payment pending"],
+              ["PARTIAL", "Partly paid"],
+              ["FULL", "Fully paid"],
+            ]}
+          />
+          <FilterSelect
+            label="Filter by travel month"
+            value={travelMonth}
+            onChange={setTravelMonth}
+            options={[["ALL", "Any travel month"], ...travelMonths.map((m) => [m, `Travel ${monthLabel(m)}`] as [string, string])]}
+          />
+          <FilterSelect
+            label="Filter by booked month"
+            value={bookedMonth}
+            onChange={setBookedMonth}
+            options={[["ALL", "Any booked month"], ...bookedMonths.map((m) => [m, `Booked ${monthLabel(m)}`] as [string, string])]}
+          />
+          {isAdmin && staffOptions.length > 0 && (
+            <FilterSelect
+              label="Filter by converted by"
+              value={convertedBy}
+              onChange={setConvertedBy}
+              options={[
+                ["ALL", "Anyone"],
+                ...staffOptions.map((u) => [u.id, u.name] as [string, string]),
+                ["website", "Website"],
+              ]}
             />
-          </div>
-          <div className="relative">
-            <select
-              value={statusFilter}
-              onChange={(e) => setStatusFilter(e.target.value)}
-              className="pl-4 pr-8 py-2 text-sm border border-border rounded-xl focus:outline-none focus:ring-2 focus:ring-primary/25 focus:border-primary transition bg-muted/50 appearance-none"
+          )}
+          <FilterSelect
+            label="Sort"
+            value={sort}
+            onChange={setSort}
+            options={[
+              ["booked_desc", "Newest booked"],
+              ["booked_asc", "Oldest booked"],
+              ["travel_asc", "Travel date (soonest)"],
+              ["travel_desc", "Travel date (latest)"],
+              ["amount_desc", "Amount (highest)"],
+            ]}
+          />
+          {filtersActive && (
+            <button
+              type="button"
+              onClick={clearFilters}
+              className="inline-flex items-center gap-1 rounded-lg px-2 text-xs font-semibold text-muted-foreground hover:text-foreground max-md:w-full max-md:justify-center max-md:py-2"
             >
-              <option value="ALL">All Status</option>
-              <option value="PENDING">Pending</option>
-              <option value="CONFIRMED">Confirmed</option>
-              <option value="PAID">Paid</option>
-              <option value="FAILED">Failed</option>
-              <option value="CANCELLED">Cancelled</option>
-              <option value="REFUNDED">Refunded</option>
-            </select>
-            <ChevronDown className="absolute right-2.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-muted-foreground pointer-events-none" />
-          </div>
-          <p className="text-xs text-muted-foreground self-center shrink-0">{total} results</p>
+              <X className="h-3.5 w-3.5" /> Clear filters
+            </button>
+          )}
+          <ListResultsCount>
+            {total} results{loading ? " · loading…" : ""}
+          </ListResultsCount>
+          <ListRefreshButton
+            onClick={() => {
+              router.refresh();
+              fetchBookings();
+            }}
+            refreshing={loading}
+          />
         </div>
 
         {/* Table */}
         <div className={cn("overflow-x-auto", loading && "opacity-60 pointer-events-none")}>
-          <table className="w-full text-sm">
+          <table className="table-cards table-cards-dashed w-full text-sm">
             <thead>
               <tr className="bg-muted border-t border-b border-border">
                 {[
@@ -390,7 +460,7 @@ export function BookingsClient({
                       }}
                       className="hover:bg-muted/50 transition-colors cursor-pointer"
                     >
-                      <td className="px-4 py-3">
+                      <td data-label="Ref" className="px-4 py-3">
                         <span
                           className="font-mono text-[12px] font-semibold text-foreground"
                           title={b.id}
@@ -398,35 +468,35 @@ export function BookingsClient({
                           #{b.id.slice(-8).toUpperCase()}
                         </span>
                       </td>
-                      <td className="px-4 py-3">
+                      <td data-span="full" className="px-4 py-3 max-md:order-first">
                         <div className="flex items-center gap-2">
                           <div className="w-6 h-6 rounded-full bg-primary/10 flex items-center justify-center shrink-0">
                             <User className="w-3 h-3 text-foreground" />
                           </div>
                           <div className="min-w-0">
-                            <p className="font-semibold text-foreground text-xs truncate max-w-[120px]">
+                            <p className="font-semibold text-foreground text-xs truncate max-w-[120px] max-md:max-w-none">
                               {b.guestName}
                             </p>
-                            <p className="text-[12px] text-muted-foreground truncate max-w-[120px]">
+                            <p className="text-[12px] text-muted-foreground truncate max-w-[120px] max-md:max-w-none">
                               {b.guestEmail}
                             </p>
                           </div>
                         </div>
                       </td>
-                      <td className="px-4 py-3 text-xs text-muted-foreground whitespace-nowrap">
+                      <td data-label="Travel date" className="px-4 py-3 text-xs text-muted-foreground whitespace-nowrap">
                         {new Date(b.travelDate).toLocaleDateString("en-IN", {
                           day: "numeric",
                           month: "short",
                           year: "numeric",
                         })}
                       </td>
-                      <td className="px-4 py-3 text-xs font-bold text-foreground whitespace-nowrap">
+                      <td data-label="Amount" className="px-4 py-3 text-xs font-bold text-foreground whitespace-nowrap">
                         {fmtINR(b.amount)}
                       </td>
-                      <td className="px-4 py-3 text-xs text-muted-foreground whitespace-nowrap">
+                      <td data-label="Converted by" className="px-4 py-3 text-xs text-muted-foreground whitespace-nowrap">
                         {b.convertedBy ?? "Website"}
                       </td>
-                      <td className="px-4 py-3">
+                      <td data-pin="top-right" className="px-4 py-3">
                         {isCompleted(b) ? (
                           <span
                             title="Fully paid and the travel date has passed"
@@ -445,7 +515,7 @@ export function BookingsClient({
                           </span>
                         )}
                       </td>
-                      <td className="px-4 py-3">
+                      <td data-label="Payment" className="px-4 py-3 max-md:order-first">
                         <span
                           className={cn(
                             "text-[12px] font-bold px-2 py-0.5 rounded-full",
@@ -455,7 +525,7 @@ export function BookingsClient({
                           {PAYMENT_STATUS_LABELS[b.paymentStatus]}
                         </span>
                       </td>
-                      <td className="px-4 py-3">
+                      <td data-actions className="px-4 py-3">
                         <div className="flex items-center gap-1.5">
                           <Link
                             href={`/admin/bookings/${b.id}/services`}
@@ -708,5 +778,32 @@ export function BookingsClient({
         onCancel={() => setConfirmCancel(null)}
       />
     </div>
+  );
+}
+
+function FilterSelect({
+  label,
+  value,
+  onChange,
+  options,
+}: {
+  label: string;
+  value: string;
+  onChange: (v: string) => void;
+  options: [string, string][];
+}) {
+  return (
+    <Select value={value} onValueChange={onChange}>
+      <SelectTrigger className={cn(LIST_FILTER_TRIGGER, "max-md:w-full")} aria-label={label}>
+        <SelectValue />
+      </SelectTrigger>
+      <SelectContent>
+        {options.map(([v, l]) => (
+          <SelectItem key={v} value={v}>
+            {l}
+          </SelectItem>
+        ))}
+      </SelectContent>
+    </Select>
   );
 }

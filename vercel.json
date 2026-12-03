@@ -1,8 +1,13 @@
 {
+  "regions": ["fra1"],
   "crons": [
     {
       "path": "/api/cron/connect-retention",
       "schedule": "0 2 * * *"
+    },
+    {
+      "path": "/api/cron/b2b-daily",
+      "schedule": "30 3 * * *"
     }
   ]
 }

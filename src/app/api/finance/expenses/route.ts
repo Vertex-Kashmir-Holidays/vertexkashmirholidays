@@ -4,6 +4,7 @@ import { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { requirePermission } from "@/lib/permissions";
 import { PAYMENT_METHODS } from "@/lib/payments/gst";
+import { paidByFields, resolvePaidBy } from "@/lib/finance/paidBy";
 
 export const dynamic = "force-dynamic";
 
@@ -16,6 +17,8 @@ export async function GET(req: NextRequest) {
   const categoryId = searchParams.get("categoryId") ?? undefined;
   const paymentMethod = searchParams.get("paymentMethod") ?? undefined;
   const employeeId = searchParams.get("employeeId") ?? undefined;
+  // "business" = business account, else a partner's User id.
+  const paidBy = searchParams.get("paidBy") ?? undefined;
   const dateFrom = searchParams.get("dateFrom");
   const dateTo = searchParams.get("dateTo");
   const sortBy = searchParams.get("sortBy") === "amount" ? "amount" : "date";
@@ -29,6 +32,7 @@ export async function GET(req: NextRequest) {
     ...(categoryId ? { categoryId } : {}),
     ...(paymentMethod ? { paymentMethod } : {}),
     ...(employeeId ? { employeeId } : {}),
+    ...(paidBy === "business" ? { paidById: null } : paidBy ? { paidById: paidBy } : {}),
     ...(dateFrom || dateTo
       ? {
           date: {
@@ -67,6 +71,7 @@ export async function GET(req: NextRequest) {
         category: { select: { id: true, name: true, isSystem: true } },
         employee: { select: { id: true, name: true, email: true } },
         createdBy: { select: { id: true, name: true, email: true } },
+        paidBy: { select: { id: true, name: true, email: true } },
       },
     }),
     prisma.expense.count({ where }),
@@ -85,6 +90,7 @@ const createSchema = z.object({
   salaryRecordId: z.string().min(1).optional(),
   reference: z.string().trim().max(200).optional(),
   notes: z.string().trim().max(1000).optional(),
+  ...paidByFields,
 });
 
 export async function POST(req: NextRequest) {
@@ -111,6 +117,9 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: "Enter a valid expense date." }, { status: 422 });
   }
 
+  const payer = await resolvePaidBy(d);
+  if ("error" in payer) return NextResponse.json({ error: payer.error }, { status: 422 });
+
   try {
     const expense = await prisma.expense.create({
       data: {
@@ -123,6 +132,7 @@ export async function POST(req: NextRequest) {
         salaryRecordId: d.salaryRecordId ?? null,
         reference: d.reference ?? null,
         notes: d.notes ?? null,
+        paidById: payer.paidById,
         createdById: userId,
       },
     });

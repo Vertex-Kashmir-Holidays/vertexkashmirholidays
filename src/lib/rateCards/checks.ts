@@ -35,10 +35,11 @@ export function getRateCardWarnings(data: RateCardData): RateCardWarning[] {
       if (cost > 0) {
         const b2bProfit = profitOf(b2b, cost, data.gstPercent);
         const customerProfit = profitOf(customer, cost, data.gstPercent);
-        if (b2bProfit < minProfit.b2b) {
+        // A fixed (ad-set) base price is a deliberate margin — no minimum warning.
+        if (tier.basePrice.b2b == null && b2bProfit < minProfit.b2b) {
           w(`B2B ${label} leaves ${formatInr(b2bProfit)} profit after GST, below the ${formatInr(minProfit.b2b)} minimum.`);
         }
-        if (customerProfit < minProfit.customer) {
+        if (tier.basePrice.customer == null && customerProfit < minProfit.customer) {
           w(
             `customer ${label} leaves ${formatInr(customerProfit)} profit after GST, below the ${formatInr(minProfit.customer)} minimum.`,
           );

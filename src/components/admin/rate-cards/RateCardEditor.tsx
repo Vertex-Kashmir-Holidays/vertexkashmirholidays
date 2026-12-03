@@ -4,7 +4,7 @@ import { useEffect, useMemo, useState, useTransition } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
-import { AlertTriangle, ArrowLeft, Ban, CheckCircle2, Copy, Save } from "lucide-react";
+import { AlertTriangle, ArrowLeft, Ban, CheckCircle2, Copy, RefreshCw, Save } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { ConfirmDialog } from "@/components/admin/connect/ConfirmDialog";
 import {
@@ -13,6 +13,8 @@ import {
   type RateCardData,
   type RateCardMeta,
   type RateCardTier,
+  withCalculatedPrices,
+  formatInr,
 } from "@/lib/rateCards/schema";
 import { getActivationBlockers, getRateCardWarnings } from "@/lib/rateCards/checks";
 import {
@@ -28,7 +30,7 @@ import {
   moveItem,
   replaceAt,
 } from "./fields";
-import { LOCATIONS_LIST_ID, TierEditor } from "./TierEditor";
+import { LOCATIONS_LIST_ID, TierEditor, type SupplierOption } from "./TierEditor";
 import { RevisionsPanel } from "./RevisionsPanel";
 
 export interface RateCardEditorProps {
@@ -40,6 +42,7 @@ export interface RateCardEditorProps {
   meta: RateCardMeta;
   data: RateCardData;
   canDuplicate: boolean;
+  suppliers: SupplierOption[];
 }
 
 const DEFAULT_LOCATIONS = ["Srinagar", "Pahalgam", "Gulmarg", "Sonamarg", "Dal Lake"];
@@ -67,6 +70,8 @@ function newTier(existing: RateCardTier[]): RateCardTier {
     hotels: [],
     packages: { b2b: { ...zero }, customer: { ...zero } },
     cost: { ...zero },
+    stay: [],
+    basePrice: { b2b: null, customer: null },
   };
 }
 
@@ -80,8 +85,12 @@ export function RateCardEditor(props: RateCardEditorProps) {
   const [confirm, setConfirm] = useState<"activate" | { deleteTier: number } | null>(null);
 
   const initialJson = useMemo(() => JSON.stringify({ meta: props.meta, data: cleanForSave(props.data) }), [props.meta, props.data]);
-  const dirty = JSON.stringify({ meta, data: cleanForSave(data) }) !== initialJson;
-  const warnings = useMemo(() => getRateCardWarnings(data), [data]);
+  // Prices are calculated from cost (cost + profit + GST); this is what is
+  // checked and saved. Dirty compares against the stored card, so a card whose
+  // stored prices differ from the calculation shows as needing a save.
+  const calculated = useMemo(() => withCalculatedPrices(data), [data]);
+  const dirty = JSON.stringify({ meta, data: cleanForSave(calculated) }) !== initialJson;
+  const warnings = useMemo(() => getRateCardWarnings(calculated), [calculated]);
   const blockers = useMemo(() => getActivationBlockers(cleanForSave(data)), [data]);
   const locations = useMemo(
     () => [...new Set([...DEFAULT_LOCATIONS, ...data.tiers.flatMap((t) => t.hotels.map((h) => h.location))])].filter(Boolean),
@@ -99,6 +108,32 @@ export function RateCardEditor(props: RateCardEditorProps) {
   const setBasis = (patch: Partial<RateCardData["basis"]>) => setData((d) => ({ ...d, basis: { ...d.basis, ...patch } }));
   const setTiers = (fn: (tiers: RateCardTier[]) => RateCardTier[]) => setData((d) => ({ ...d, tiers: fn(d.tiers) }));
 
+  // Copy each linked hotel's current Hotel Partners rates into the card (only
+  // figures the partner actually has; the rest stay as they are).
+  function updateRatesFromPartners() {
+    const byId = new Map(props.suppliers.map((o) => [o.id, o]));
+    let changed = 0;
+    const tiers = data.tiers.map((tier) => ({
+      ...tier,
+      hotels: tier.hotels.map((h) => {
+        const p = h.supplierId ? byId.get(h.supplierId) : undefined;
+        if (!p) return h;
+        const next = {
+          ...h,
+          perNight: p.perNight ?? h.perNight,
+          extraBed: p.extraBed ?? h.extraBed,
+          childNoBed: p.childNoBed ?? h.childNoBed,
+          familyRoom: p.familyRoom ?? h.familyRoom,
+        };
+        if (JSON.stringify(next) !== JSON.stringify(h)) changed++;
+        return next;
+      }),
+    }));
+    if (changed === 0) return void toast.info("All linked hotels already match Hotel Partners.");
+    setTiers(() => tiers);
+    toast.success(`${changed} hotel row${changed === 1 ? "" : "s"} updated — check the prices, then save.`);
+  }
+
   function save() {
     startTransition(async () => {
       const res = await fetch(`/api/rate-cards/${props.id}`, {
@@ -107,7 +142,7 @@ export function RateCardEditor(props: RateCardEditorProps) {
         body: JSON.stringify({
           version: props.version,
           meta: { ...meta, notes: meta.notes?.trim() ? meta.notes : null },
-          data: cleanForSave(data),
+          data: cleanForSave(calculated),
           changeNote: changeNote.trim() || null,
         }),
       });
@@ -275,7 +310,7 @@ export function RateCardEditor(props: RateCardEditorProps) {
         title="Basis & inclusions"
         description="What every package price on this card covers. Shown to sales with each price."
       >
-        <div className="grid gap-3 sm:grid-cols-3">
+        <div className="grid gap-3 sm:grid-cols-3 lg:grid-cols-[repeat(3,minmax(0,9rem))_minmax(0,1fr)]">
           <div>
             <div className="mb-1 flex flex-wrap items-center gap-1.5">
               <label className={cn(labelCls, "mb-0")}>Nights</label>
@@ -294,15 +329,15 @@ export function RateCardEditor(props: RateCardEditorProps) {
             </div>
             <AmountInput value={data.basis.pax} onChange={(v) => setBasis({ pax: Math.min(v ?? 0, 50) })} />
           </div>
-        </div>
-        <div>
-          <label className={labelCls}>Note for sales</label>
-          <input
-            value={data.basis.note ?? ""}
-            onChange={(e) => setBasis({ note: e.target.value || undefined })}
-            placeholder="Price is for the whole package, not per person"
-            className={inputCls}
-          />
+          <div className="sm:col-span-3 lg:col-span-1">
+            <label className={labelCls}>Note for sales</label>
+            <input
+              value={data.basis.note ?? ""}
+              onChange={(e) => setBasis({ note: e.target.value || undefined })}
+              placeholder="Price is for the whole package, not per person"
+              className={inputCls}
+            />
+          </div>
         </div>
         <div className="grid gap-5 md:grid-cols-2">
           <div>
@@ -331,37 +366,88 @@ export function RateCardEditor(props: RateCardEditorProps) {
           </div>
         </div>
         <div className="rounded-xl border border-dashed border-border p-3">
-          <p className="text-xs font-bold text-foreground">
-            Minimum profit &amp; GST{" "}
-            <span className="ml-1 font-medium text-muted-foreground">internal — never shown to sales</span>
-          </p>
-          <div className="mt-2 grid max-w-xl gap-3 sm:grid-cols-3">
+          {/* Profit & GST beside the cost build-up on wide screens, stacked below. */}
+          <div className="grid gap-x-6 gap-y-4 xl:grid-cols-2">
             <div>
-              <label className={labelCls}>B2B, per package</label>
+              <p className="text-xs font-bold text-foreground">
+                Profit &amp; GST{" "}
+                <span className="ml-1 font-medium text-muted-foreground">internal — never shown to sales</span>
+              </p>
+              <div className="mt-2 grid gap-3 sm:grid-cols-3">
+            <div>
+              <label className={labelCls}>B2B profit / package</label>
               <AmountInput
                 value={data.minProfit.b2b}
                 onChange={(v) => setData((d) => ({ ...d, minProfit: { ...d.minProfit, b2b: v ?? 0 } }))}
               />
             </div>
             <div>
-              <label className={labelCls}>Customer, per package</label>
+              <label className={labelCls}>Customer profit / package</label>
               <AmountInput
                 value={data.minProfit.customer}
                 onChange={(v) => setData((d) => ({ ...d, minProfit: { ...d.minProfit, customer: v ?? 0 } }))}
               />
             </div>
             <div>
-              <label className={labelCls}>GST % (in B2B &amp; customer prices)</label>
+              <label className={labelCls} title="Added on cost + profit">GST %</label>
               <AmountInput
                 value={data.gstPercent}
                 onChange={(v) => setData((d) => ({ ...d, gstPercent: Math.min(v ?? 0, 28) }))}
               />
             </div>
           </div>
+            </div>
+            <div>
+              <p className="text-xs font-bold text-foreground">Cost build-up (used by tiers with a night split)</p>
+              <div className="mt-2 grid gap-3 sm:grid-cols-3">
+            <div>
+              <label className={labelCls}>Package cab ({data.basis.days} days)</label>
+              <select
+                value={data.costBuild.vehicle}
+                onChange={(e) => setData((d) => ({ ...d, costBuild: { ...d.costBuild, vehicle: e.target.value } }))}
+                className="h-9 w-full rounded-lg border border-border bg-background px-2 text-sm"
+              >
+                {data.vehicles.map((v) => (
+                  <option key={v.name} value={v.name}>
+                    {v.name} — {formatInr(v.price)}/day = {formatInr(v.price * data.basis.days)}
+                  </option>
+                ))}
+              </select>
+            </div>
+            <div>
+              <label className={labelCls}>Activities cost ({data.basis.pax} pax)</label>
+              <AmountInput
+                value={data.costBuild.activities}
+                onChange={(v) => setData((d) => ({ ...d, costBuild: { ...d.costBuild, activities: v ?? 0 } }))}
+              />
+            </div>
+            <div>
+              <label className={labelCls}>Union cab cost</label>
+              <AmountInput
+                value={data.costBuild.unionCab}
+                onChange={(v) => setData((d) => ({ ...d, costBuild: { ...d.costBuild, unionCab: v ?? 0 } }))}
+              />
+            </div>
+              </div>
+            </div>
+          </div>
         </div>
       </Section>
 
       <Section title="Tiers" description="Hotels and package prices per category. Enter each tier's cost to check profit.">
+        <div className="mb-3 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-dashed border-border px-3 py-2">
+          <p className="text-[12px] text-muted-foreground">
+            Hotels linked to Hotel Partners can take their current Deluxe, extra-bed, CNB and family-room MAP rates (GST
+            included). Prices recalculate — check them, then save.
+          </p>
+          <button
+            type="button"
+            onClick={updateRatesFromPartners}
+            className="inline-flex items-center gap-1.5 rounded-lg border border-border px-3 py-1.5 text-xs font-bold text-foreground hover:bg-muted"
+          >
+            <RefreshCw className="h-3.5 w-3.5" /> Update rates from Hotel Partners
+          </button>
+        </div>
         <div className="space-y-3">
           {data.tiers.map((tier, i) => (
             <TierEditor
@@ -371,6 +457,8 @@ export function RateCardEditor(props: RateCardEditorProps) {
               count={data.tiers.length}
               minProfit={data.minProfit}
               gstPercent={data.gstPercent}
+              card={data}
+              suppliers={props.suppliers}
               warningCount={warnings.filter((w) => w.tierKey === tier.key).length}
               open={openTier === tier.key}
               onToggle={() => setOpenTier((k) => (k === tier.key ? null : tier.key))}
@@ -458,7 +546,7 @@ export function RateCardEditor(props: RateCardEditorProps) {
       </Section>
 
       <Section title="Vehicles" description="Per-day rates.">
-        <div className="max-w-lg space-y-2">
+        <div className="grid gap-x-6 gap-y-2 md:grid-cols-2 2xl:grid-cols-3">
           {data.vehicles.map((vehicle, i) => (
             <div key={i} className="flex items-center gap-2">
               <input
@@ -486,10 +574,10 @@ export function RateCardEditor(props: RateCardEditorProps) {
               />
             </div>
           ))}
-          <AddRowButton onClick={() => setData((d) => ({ ...d, vehicles: [...d.vehicles, { name: "", price: 0 }] }))}>
-            Add vehicle
-          </AddRowButton>
         </div>
+        <AddRowButton onClick={() => setData((d) => ({ ...d, vehicles: [...d.vehicles, { name: "", price: 0 }] }))}>
+          Add vehicle
+        </AddRowButton>
       </Section>
 
       <RevisionsPanel cardId={props.id} currentVersion={props.version} hasUnsavedChanges={dirty} />

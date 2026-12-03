@@ -11,10 +11,14 @@ import {
   UserCircle,
   LogOut,
   ClipboardList,
+  BedDouble,
+  Tags,
 } from "lucide-react";
 import { Logo } from "@/components/brand/Logo";
 import { ThemeToggle } from "@/components/ui/atoms/ThemeToggle";
 import { AgencyDocsCard, type AgencyDocItem } from "@/components/account/AgencyDocsCard";
+import { AccountFooter } from "@/components/account/AccountFooter";
+import type { FooterSettings } from "@/components/layout/Footer";
 import { cn } from "@/lib/utils";
 
 const BASE_NAV = [
@@ -34,12 +38,31 @@ const B2B_NAV_ITEM = {
   Icon: ClipboardList,
 };
 
+// B2B agents only — showOnWebsite hotels they can browse and suggest on a request.
+const B2B_HOTELS_ITEM = {
+  href: "/account/hotels",
+  label: "Hotel Partners",
+  short: "Hotels",
+  Icon: BedDouble,
+};
+
+// Active B2B agents only, and only while a rate card is switched on for them
+// (src/lib/rateCards/b2b.ts → hasB2bRateCard).
+const B2B_RATES_ITEM = {
+  href: "/account/package-rates",
+  label: "Package Rates",
+  short: "Rates",
+  Icon: Tags,
+};
+
 interface AccountShellProps {
   children: React.ReactNode;
   userName: string;
   userEmail: string;
   isB2bAgent?: boolean;
   agencyDocs?: AgencyDocItem[];
+  footerSettings?: FooterSettings | null;
+  showPackageRates?: boolean;
 }
 
 export function AccountShell({
@@ -48,9 +71,25 @@ export function AccountShell({
   userEmail,
   isB2bAgent = false,
   agencyDocs = [],
+  footerSettings = null,
+  showPackageRates = false,
 }: AccountShellProps) {
   const pathname = usePathname();
-  const NAV = isB2bAgent ? [BASE_NAV[0], B2B_NAV_ITEM, ...BASE_NAV.slice(1)] : BASE_NAV;
+  const NAV = isB2bAgent
+    ? [
+        BASE_NAV[0],
+        B2B_NAV_ITEM,
+        BASE_NAV[1],
+        ...(showPackageRates ? [B2B_RATES_ITEM] : []),
+        B2B_HOTELS_ITEM,
+        ...BASE_NAV.slice(2),
+      ]
+    : BASE_NAV;
+  // Seven tabs don't fit a phone's bottom bar — agents keep Reviews on desktop
+  // only, and Payments too while Package Rates takes its place.
+  const MOBILE_NAV = isB2bAgent
+    ? NAV.filter((n) => n.href !== "/account/reviews" && !(showPackageRates && n.href === "/account/payments"))
+    : NAV;
 
   return (
     <div className="min-h-screen bg-background">
@@ -79,7 +118,7 @@ export function AccountShell({
 
       <div
         className={cn(
-          "mx-auto grid max-w-[1600px] gap-6 px-4 pb-24 pt-6 lg:px-4 lg:pb-6",
+          "mx-auto grid max-w-[1600px] gap-6 px-4 pb-8 pt-6 lg:px-4",
           isB2bAgent ? "lg:grid-cols-[220px_1fr_340px]" : "lg:grid-cols-[220px_1fr]",
         )}
       >
@@ -118,10 +157,15 @@ export function AccountShell({
         )}
       </div>
 
+      {/* Footer — extra bottom space on mobile so the tab bar never covers it */}
+      <div className="pb-[calc(4.5rem+env(safe-area-inset-bottom))] lg:pb-0">
+        <AccountFooter settings={footerSettings} isB2bAgent={isB2bAgent} />
+      </div>
+
       {/* Bottom tab bar — mobile only */}
       <nav className="fixed inset-x-0 bottom-0 z-40 border-t border-border bg-card pb-[env(safe-area-inset-bottom)] shadow-[0_-2px_12px_rgba(0,0,0,0.05)] lg:hidden">
         <div className="mx-auto flex max-w-md">
-          {NAV.map(({ href, short, Icon }) => {
+          {MOBILE_NAV.map(({ href, short, Icon }) => {
             const isActive = pathname === href;
             return (
               <Link

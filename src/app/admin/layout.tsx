@@ -3,7 +3,7 @@ import { redirect } from "next/navigation";
 import { headers } from "next/headers";
 import { SessionProvider } from "next-auth/react";
 import { Toaster } from "sonner";
-import { auth } from "@/lib/auth";
+import { authAllowingPending } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { isStaff, MODULES } from "@/lib/rbac";
 import { getRolePermissions } from "@/lib/permissions";
@@ -14,6 +14,7 @@ import { ThemeProvider } from "@/components/providers/ThemeProvider";
 import { OfflineBanner } from "@/components/layout/OfflineBanner";
 import { TooltipProvider } from "@/components/ui/atoms/tooltip";
 import { DriverDueGate } from "@/components/admin/bookings/DriverDueGate";
+import { TripCelebrationGate } from "@/components/admin/trips/TripCelebrationGate";
 
 // Personal-utility routes every authenticated staff member must always be
 // able to reach, regardless of module permissions (they aren't "modules").
@@ -35,10 +36,20 @@ export const metadata: Metadata = {
 // request regardless), so reading the CSP nonce via headers() here costs
 // nothing extra.
 export default async function AdminLayout({ children }: { children: React.ReactNode }) {
-  const session = await auth();
+  const session = await authAllowingPending();
 
   if (!session?.user || !isStaff(session.user.role)) {
-    redirect("/login");
+    // Back to the page they asked for after signing in (e.g. a push notification's
+    // link). The login page only honours same-origin relative paths.
+    const path = (await headers()).get("x-pathname");
+    redirect(path ? `/login?callbackUrl=${encodeURIComponent(path)}` : "/login");
+  }
+
+  // Backs up the edge gate: an unfinished sign-in only ever sees the MFA page.
+  if (session.user.mfaPending || session.user.mustChangePassword) {
+    const path = (await headers()).get("x-pathname");
+    if (!session.user.mfaPending) redirect("/account/change-password");
+    if (path !== "/admin/mfa") redirect("/admin/mfa");
   }
 
   const [permissions, profile, requestHeaders] = await Promise.all([
@@ -83,6 +94,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
             {allowed ? children : <AccessDenied moduleLabel={moduleLabel} />}
           </AdminShell>
           <DriverDueGate />
+          <TripCelebrationGate />
           <Toaster richColors position="top-right" />
         </TooltipProvider>
       </ThemeProvider>

@@ -22,6 +22,8 @@ export interface ExpenseFormValues {
   employeeId: string;
   reference: string;
   notes: string;
+  /** A partner's id, or "" = business account. */
+  paidBy: string;
 }
 
 const EMPTY: ExpenseFormValues = {
@@ -33,6 +35,7 @@ const EMPTY: ExpenseFormValues = {
   employeeId: "",
   reference: "",
   notes: "",
+  paidBy: "",
 };
 
 interface Category {
@@ -50,15 +53,16 @@ interface Props {
   onOpenChange: (open: boolean) => void;
   categories: Category[];
   employees: Employee[];
+  partners: Employee[];
   defaults?: ExpenseFormValues;
   onSaved: () => void;
 }
 
 const inputClass =
-  "w-full rounded-xl border border-border bg-background px-3 py-2 text-sm text-foreground outline-none transition focus:border-primary focus:ring-2 focus:ring-primary/20 disabled:opacity-60";
+  "w-full rounded-xl border border-border bg-background px-3 py-2 text-sm text-foreground outline-none transition focus:border-primary focus:ring-2 focus:ring-primary/20 disabled:opacity-60 max-md:text-[16px]";
 const labelClass = "block text-xs font-semibold text-foreground mb-1";
 
-export function ExpenseFormDialog({ open, onOpenChange, categories, employees, defaults, onSaved }: Props) {
+export function ExpenseFormDialog({ open, onOpenChange, categories, employees, partners, defaults, onSaved }: Props) {
   const [values, setValues] = useState<ExpenseFormValues>(defaults ?? EMPTY);
   const [isPending, startTransition] = useTransition();
 
@@ -92,6 +96,7 @@ export function ExpenseFormDialog({ open, onOpenChange, categories, employees, d
         employeeId: values.employeeId || undefined,
         reference: values.reference || undefined,
         notes: values.notes || undefined,
+        paidById: values.paidBy || null,
       };
       const url = values.id ? `/api/finance/expenses/${values.id}` : "/api/finance/expenses";
       const method = values.id ? "PATCH" : "POST";
@@ -113,12 +118,12 @@ export function ExpenseFormDialog({ open, onOpenChange, categories, employees, d
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-md">
+      <DialogContent className="max-w-lg max-h-[90vh] overflow-y-auto">
         <DialogHeader>
           <DialogTitle>{values.id ? "Edit Expense" : "Add Expense"}</DialogTitle>
         </DialogHeader>
         <form onSubmit={handleSubmit} className="space-y-3">
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <div>
               <label className={labelClass}>Date</label>
               <input
@@ -167,7 +172,30 @@ export function ExpenseFormDialog({ open, onOpenChange, categories, employees, d
               placeholder="e.g. Facebook ad campaign — August"
             />
           </div>
-          <div className="grid grid-cols-2 gap-3">
+          <div>
+            <label className={labelClass}>Paid by</label>
+            <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
+              {[{ id: "", label: "Business account" }, ...partners.map((p) => ({ id: p.id, label: p.name ?? p.email }))].map((o) => (
+                <button
+                  key={o.id || "business"}
+                  type="button"
+                  onClick={() => set("paidBy", o.id)}
+                  aria-pressed={values.paidBy === o.id}
+                  className={`rounded-xl border px-3 py-2 text-left text-sm font-semibold transition ${
+                    values.paidBy === o.id ? "border-primary bg-primary/10 text-primary" : "border-border text-foreground hover:bg-muted"
+                  }`}
+                >
+                  {o.label}
+                </button>
+              ))}
+            </div>
+            <p className="mt-1 text-[11px] text-muted-foreground">
+              {values.paidBy
+                ? "Paid from this partner’s own pocket — counts as their investment."
+                : "Paid from business money (tour income)."}
+            </p>
+          </div>
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <div>
               <label className={labelClass}>Payment Method</label>
               <select

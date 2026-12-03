@@ -29,7 +29,7 @@ Full detail in §10. Headline: NextAuth v5, three sign-in paths (Credentials, Go
 
 ## MFA
 
-TOTP-based (`otpauth` + `qrcode`), required only for `SUPERADMIN`/`ADMIN` (`MFA_REQUIRED_ROLES` in `src/lib/rbac.ts`). Flow: enroll (generates secret + QR) → verify (confirms possession) → confirm (enables). Recovery codes (`MfaRecoveryCode`) are bcrypt-hashed one-time-use. The TOTP secret itself is stored only through `mfaCrypto` — AES-256-GCM encrypted at rest, the key derived as `SHA256(AUTH_SECRET)` — never as a raw column value.
+TOTP-based (`otpauth` + `qrcode`), required only for `SUPERADMIN`/`ADMIN` (`MFA_REQUIRED_ROLES` in `src/lib/rbac.ts`). Flow: enroll (generates secret + QR) → verify (confirms possession) → confirm (enables). Recovery codes (`MfaRecoveryCode`) are bcrypt-hashed one-time-use. The TOTP secret itself is stored only through `mfaCrypto` — AES-256-GCM encrypted at rest, the key derived as `SHA256(AUTH_SECRET)` — never as a raw column value. Until the code is verified, `auth()` returns `null` on the server, and only a server-issued proof clears the pending state (§10).
 
 ## Secrets & Environment Variables
 

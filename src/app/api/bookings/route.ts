@@ -3,12 +3,16 @@ import { prisma } from "@/lib/prisma";
 import { requirePermission } from "@/lib/permissions";
 import { computeBookingFinance } from "@/lib/bookings/finance";
 import { bookingWhereForUser } from "@/lib/bookings/scope";
-import { BookingStatus, Prisma } from "@prisma/client";
+import { Prisma } from "@prisma/client";
+import {
+  bookingListOrderBy,
+  bookingListWhere,
+  parseBookingListFilters,
+  paymentFilterIds,
+} from "@/lib/bookings/listFilters";
 import type { Role } from "@/lib/rbac";
 
 export const dynamic = "force-dynamic";
-
-const VALID_STATUSES = ["PENDING", "CONFIRMED", "PAID", "FAILED", "CANCELLED", "REFUNDED"] as const;
 
 export async function GET(req: NextRequest) {
   const guard = await requirePermission("bookings", "view");
@@ -17,36 +21,22 @@ export async function GET(req: NextRequest) {
   const userId = guard.user.id as string;
 
   const { searchParams } = new URL(req.url);
-  const rawStatus = searchParams.get("status") ?? "";
-  const search = searchParams.get("search")?.trim() ?? "";
   const page = Math.max(1, parseInt(searchParams.get("page") ?? "1"));
   const take = Math.min(100, Math.max(1, parseInt(searchParams.get("pageSize") ?? "20")));
   const skip = (page - 1) * take;
+  const filters = parseBookingListFilters(searchParams);
 
-  const status: BookingStatus | undefined = VALID_STATUSES.includes(rawStatus as BookingStatus)
-    ? (rawStatus as BookingStatus)
-    : undefined;
-
-  const where: Prisma.BookingWhereInput = {
+  let where: Prisma.BookingWhereInput = {
     deletedAt: null,
     ...(await bookingWhereForUser(role, userId)),
-    ...(status ? { status } : {}),
-    ...(search
-      ? {
-          OR: [
-            { guestName: { contains: search } },
-            { guestEmail: { contains: search } },
-            { guestPhone: { contains: search } },
-            { razorpayOrderId: { contains: search } },
-          ],
-        }
-      : {}),
+    AND: bookingListWhere(filters),
   };
+  if (filters.payment) where = { id: { in: await paymentFilterIds(where, filters.payment) } };
 
   const [rows, total] = await Promise.all([
     prisma.booking.findMany({
       where,
-      orderBy: { createdAt: "desc" },
+      orderBy: bookingListOrderBy(filters.sort),
       take,
       skip,
       select: {
@@ -65,7 +55,7 @@ export async function GET(req: NextRequest) {
         createdAt: true,
         tour: { select: { title: true, slug: true, coverImage: true } },
         user: { select: { name: true, email: true } },
-        payments: { select: { amount: true } },
+        payments: { select: { amount: true, type: true } },
         leads: { take: 1, select: { assignedTo: { select: { name: true, email: true } } } },
       },
     }),

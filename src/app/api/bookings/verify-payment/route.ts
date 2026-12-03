@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import crypto from "crypto";
 import { z } from "zod";
 import { prisma } from "@/lib/prisma";
-import { auth } from "@/lib/auth";
+import { authAllowingPending } from "@/lib/auth";
 import { rateLimit, clientIp, tooManyRequests } from "@/lib/ratelimit";
 import { logPaymentAudit } from "@/lib/bookings/audit";
 import { recordOnlinePayment } from "@/lib/bookings/online-payment";
@@ -82,7 +82,7 @@ export async function POST(req: NextRequest) {
 
   // Ownership: a signed-in user may only verify their own booking. Guest bookings
   // (no userId) are allowed — the signature itself proves the payer.
-  const session = await auth();
+  const session = await authAllowingPending();
   if (booking.userId && session?.user?.id && booking.userId !== session.user.id) {
     await logPaymentAudit({
       event: "VERIFICATION_FAILED",

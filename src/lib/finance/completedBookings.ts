@@ -212,6 +212,20 @@ export async function getCompletedBookings(
   return completed;
 }
 
+/**
+ * Confirmed bookings whose tour hasn't finished yet — the pipeline Business
+ * Health shows as "expected". Same row shape and profit formula as completed
+ * tours; profit is only as good as the service costs entered so far.
+ */
+export async function getUpcomingBookings(): Promise<CompletedBookingRow[]> {
+  const rows = await prisma.booking.findMany({
+    where: { deletedAt: null, status: { in: ["CONFIRMED", "PAID"] } },
+    select: SELECT,
+  });
+  const now = Date.now();
+  return rows.filter((b) => (b.travelEndDate ?? b.travelDate).getTime() >= now).map(reduceRow);
+}
+
 export interface CompletedBookingCards {
   totalBookingAmount: number;
   totalOnlineAmount: number;

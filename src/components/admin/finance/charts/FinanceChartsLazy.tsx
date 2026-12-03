@@ -20,3 +20,8 @@ export const TrendAreaChart = dynamic(
   () => import("./TrendAreaChart").then((m) => m.TrendAreaChart),
   { ssr: false, loading: () => <div className="h-[220px] w-full animate-pulse rounded-xl bg-muted" /> },
 );
+
+export const BusinessHealthChart = dynamic(
+  () => import("./BusinessHealthChart").then((m) => m.BusinessHealthChart),
+  { ssr: false, loading: () => <div className="h-[300px] w-full animate-pulse rounded-xl bg-muted" /> },
+);

@@ -14,7 +14,9 @@ import {
 import { getPublicHeroStats } from "@/lib/publicHeroStats";
 import { KASHMIR_SITE_REGIONS } from "@/lib/tours/regions";
 import {
+  lowestVisiblePriceForTwo,
   packageOptionCard,
+  titleWithPriceForTwo,
   tourCardInclusions,
   tourCardOptions,
   tourCardPricing,
@@ -82,7 +84,10 @@ export async function tourCollectionMetadata(slug: string): Promise<Metadata> {
   const c = await getTourCollectionPage(slug);
   if (!c) return buildMetadata({ title: "Not Found", description: "", noindex: true });
   return buildMetadata({
-    title: c.metaTitle || c.name,
+    // Starting price in the Google title when any tour here shows one (price-on-
+    // request tours never count) — competitors all show "from ₹…", and it
+    // stays in sync with tour prices automatically.
+    title: titleWithPriceForTwo(c.name, lowestVisiblePriceForTwo(c.tours)) ?? (c.metaTitle || c.name),
     description:
       c.metaDesc ||
       c.intro ||

@@ -7,8 +7,9 @@ import { Loader2 } from "lucide-react";
 import { parsePhoneNumber, type CountryCode } from "libphonenumber-js";
 import { PhoneInput } from "@/components/auth/PhoneInput";
 import { toE164 } from "@/lib/auth/validation";
+import { minB2bBudget } from "@/lib/b2b/requestSchema";
+import { HotelSuggestPicker } from "./HotelSuggestPicker";
 
-const MIN_BUDGET = 20000;
 
 interface FormState {
   guestName: string;
@@ -21,6 +22,7 @@ interface FormState {
   startDate: string;
   endDate: string;
   notes: string;
+  preferredHotelIds: string[];
 }
 
 const EMPTY_FORM: FormState = {
@@ -34,6 +36,7 @@ const EMPTY_FORM: FormState = {
   startDate: "",
   endDate: "",
   notes: "",
+  preferredHotelIds: [],
 };
 
 // Splits a stored E.164 number back into country + national parts to pre-fill
@@ -74,6 +77,8 @@ export function B2bRequestForm({ mode, requestId, initial, onSuccess }: Props) {
     setForm((f) => ({ ...f, guestPhone: e164 ?? nextNational }));
   }
 
+  const minBudget = minB2bBudget(form.pax);
+
   async function onSubmit(e: React.FormEvent) {
     e.preventDefault();
     setError(null);
@@ -82,8 +87,12 @@ export function B2bRequestForm({ mode, requestId, initial, onSuccess }: Props) {
       setError("Please enter a valid guest phone number.");
       return;
     }
-    if (form.budget && Number(form.budget) < MIN_BUDGET) {
-      setError(`Minimum budget is ₹${MIN_BUDGET.toLocaleString("en-IN")}.`);
+    if (!form.budget) {
+      setError("Please enter the expected budget.");
+      return;
+    }
+    if (Number(form.budget) < minBudget) {
+      setError(`Minimum budget is ₹${minBudget.toLocaleString("en-IN")} for ${Math.max(2, Number(form.pax) || 2)} travellers.`);
       return;
     }
 
@@ -105,6 +114,7 @@ export function B2bRequestForm({ mode, requestId, initial, onSuccess }: Props) {
             startDate: form.startDate || undefined,
             endDate: form.endDate || undefined,
             notes: form.notes || undefined,
+            preferredHotelIds: form.preferredHotelIds,
           }),
         },
       );
@@ -226,13 +236,15 @@ export function B2bRequestForm({ mode, requestId, initial, onSuccess }: Props) {
             </div>
             <div>
               <label className="text-xs font-semibold text-foreground" htmlFor="rf-budget">
-                Budget (₹, min 20,000)
+                Expected Budget (₹, min {minBudget.toLocaleString("en-IN")}){" "}
+                <span className="text-rose-500">*</span>
               </label>
               <input
                 id="rf-budget"
                 type="number"
-                min={MIN_BUDGET}
-                step={1000}
+                required
+                min={minBudget}
+                step={500}
                 className={inputClass}
                 value={form.budget}
                 onChange={(e) => setForm((f) => ({ ...f, budget: e.target.value }))}
@@ -285,6 +297,14 @@ export function B2bRequestForm({ mode, requestId, initial, onSuccess }: Props) {
               className={inputClass}
               value={form.notes}
               onChange={(e) => setForm((f) => ({ ...f, notes: e.target.value }))}
+            />
+          </div>
+
+          <div>
+            <span className="text-xs font-semibold text-foreground">Suggested Hotels</span>
+            <HotelSuggestPicker
+              value={form.preferredHotelIds}
+              onChange={(ids) => setForm((f) => ({ ...f, preferredHotelIds: ids }))}
             />
           </div>
         </div>

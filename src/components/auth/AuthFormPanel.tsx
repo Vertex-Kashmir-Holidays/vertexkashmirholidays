@@ -170,7 +170,11 @@ export function AuthFormPanel({ view, onViewChange, nonce }: AuthFormPanelProps)
   const [verifying, setVerifying] = useState(false);
   const [resending, setResending] = useState(false);
   const [resendIn, setResendIn] = useState(0); // seconds left on resend cooldown
-  const [notice, setNotice] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(
+    searchParams.get("passwordChanged")
+      ? "Password changed. Please sign in with your new password."
+      : null,
+  );
 
   // Tick down the resend cooldown once per second.
   useEffect(() => {
@@ -640,6 +644,11 @@ export function AuthFormPanel({ view, onViewChange, nonce }: AuthFormPanelProps)
                     {view === "login" && error && (
                       <p className="rounded-xl bg-red-500/10 px-3.5 py-2.5 text-[14px] font-semibold text-red-600 dark:text-red-400">
                         {error}
+                      </p>
+                    )}
+                    {view === "login" && !error && notice && (
+                      <p className="rounded-xl bg-primary/10 px-3.5 py-2.5 text-[14px] font-semibold text-primary">
+                        {notice}
                       </p>
                     )}
                     <div>

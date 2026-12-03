@@ -54,7 +54,7 @@ src/app/
 
 ```
 src/components/
-├── ui/                  Shared primitives (12 Radix-based: Button, Dialog, Select, Tabs, …) + molecules (ListSkeleton, FormSkeleton, HeroSkeleton, CardGridSkeleton, Skeleton atom, admin-search-input)
+├── ui/                  Shared primitives (12 Radix-based: Button, Dialog, Select, Tabs, …) + molecules (ListSkeleton, FormSkeleton, Skeleton atom, admin-search-input)
 ├── providers/            ThemeProvider, SiteSettingsProvider, SiteAnalytics, AttributionCapture — the small, deliberate set of Context providers (§03, §06)
 ├── admin/                 Per-module admin UI: bookings/, leads/, connect/, salary/, docs/, itinerary/, …
 ├── bookings/, leads/, tours/, contact/, account/, analytics/, seo/    Public/account-facing, domain-organized

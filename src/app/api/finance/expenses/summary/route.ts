@@ -48,32 +48,51 @@ export async function GET(req: NextRequest) {
     }),
     prisma.expense.findMany({
       where: { deletedAt: null, ...rangeWhere },
-      select: { date: true, amount: true, categoryId: true },
+      select: {
+        date: true,
+        amount: true,
+        categoryId: true,
+        paidBy: { select: { id: true, name: true, email: true } },
+      },
     }),
     prisma.expenseCategory.findFirst({ where: { name: "Salary" }, select: { id: true } }),
   ]);
 
-  const categories = await prisma.expenseCategory.findMany({ select: { id: true, name: true } });
+  const categories = await prisma.expenseCategory.findMany({ select: { id: true, name: true, kind: true } });
   const categoryName = new Map(categories.map((c) => [c.id, c.name]));
+  const categoryKind = new Map(categories.map((c) => [c.id, c.kind]));
 
   const categoryBreakdown = byCategory
     .map((g) => ({
       categoryId: g.categoryId,
       categoryName: categoryName.get(g.categoryId) ?? "Unknown",
+      kind: categoryKind.get(g.categoryId) ?? "RECURRING",
       total: round2(g._sum.amount ?? 0),
     }))
     .sort((a, b) => b.total - a.total);
 
   const salaryCategoryId = salaryCategory?.id ?? null;
-  const marketingNames = new Set(["Meta Ads", "Google Ads", "Marketing"]);
+  const isMarketing = (name: string) => /ads?\b|marketing/i.test(name);
   let marketingTotal = 0;
   let salaryTotal = 0;
   let otherTotal = 0;
   for (const c of categoryBreakdown) {
     if (c.categoryId === salaryCategoryId) salaryTotal += c.total;
-    else if (marketingNames.has(c.categoryName)) marketingTotal += c.total;
+    else if (isMarketing(c.categoryName)) marketingTotal += c.total;
     else otherTotal += c.total;
   }
+
+  // Who paid: a partner (their investment) or the business account.
+  const payerBuckets = new Map<string, { key: string; label: string; total: number }>();
+  for (const r of rowsForTrend) {
+    const key = r.paidBy ? r.paidBy.id : "business";
+    const label = r.paidBy ? (r.paidBy.name ?? r.paidBy.email) : "Business account";
+    const b = payerBuckets.get(key) ?? { key, label, total: 0 };
+    b.total = round2(b.total + r.amount);
+    payerBuckets.set(key, b);
+  }
+  let oneTimeTotal = 0;
+  for (const c of categoryBreakdown) if (c.kind === "ONE_TIME") oneTimeTotal += c.total;
 
   const monthlyBuckets = new Map<string, number>();
   for (const r of rowsForTrend) {
@@ -92,8 +111,10 @@ export async function GET(req: NextRequest) {
       marketingExpenses: round2(marketingTotal),
       salaryExpenses: round2(salaryTotal),
       otherExpenses: round2(otherTotal),
+      oneTimeExpenses: round2(oneTimeTotal),
     },
     categoryBreakdown,
+    payerBreakdown: [...payerBuckets.values()].sort((a, b) => b.total - a.total),
     monthlyTrend,
   });
 }

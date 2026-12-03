@@ -12,8 +12,7 @@ import {
   Wallet,
   Receipt,
 } from "lucide-react";
-import { StatCard } from "@/components/ui/molecules/stat-card";
-import { PageHeader } from "@/components/ui/molecules/page-header";
+import { FinanceHeader, KpiCard, signTone } from "@/components/admin/finance/FinanceUi";
 import { Tooltip, TooltipTrigger, TooltipContent } from "@/components/ui/atoms/tooltip";
 import { DateRangeFilter } from "@/components/admin/finance/DateRangeFilter";
 import { formatCurrency, formatCurrencyCompact } from "@/lib/format";
@@ -83,14 +82,14 @@ function LineRow({
 }) {
   return (
     <div
-      className={`flex items-center justify-between py-2.5 ${variant === "total" ? "border-t border-border mt-1 pt-3" : ""}`}
+      className={`flex items-center justify-between gap-3 py-2.5 ${variant === "total" ? "border-t border-border mt-1 pt-3" : ""}`}
     >
       <span className={`flex items-center gap-1.5 text-sm ${variant === "total" ? "font-bold text-foreground" : "text-muted-foreground"}`}>
         {variant === "subtract" && <ArrowDownRight className="h-3.5 w-3.5 text-red-500" />}
         {label}
         <InfoTip text={tooltip} />
       </span>
-      <span className={`text-sm font-semibold ${variant === "total" ? "text-lg text-foreground" : variant === "subtract" ? "text-red-600 dark:text-red-400" : "text-foreground"}`}>
+      <span className={`shrink-0 text-sm font-semibold tabular-nums ${variant === "total" ? "text-lg text-foreground" : variant === "subtract" ? "text-red-600 dark:text-red-400" : "text-foreground"}`}>
         {variant === "subtract" ? `− ${formatCurrency(value)}` : formatCurrency(value)}
       </span>
     </div>
@@ -167,47 +166,43 @@ export function FinanceOverviewClient({ initial }: { initial: OverviewData }) {
   }, [dateFrom, dateTo]);
 
   const { profitAndLoss: pnl, businessMoney: money } = data;
+  const pct = (n: number) => (pnl.revenue > 0 ? `${Math.round((n / pnl.revenue) * 1000) / 10}% of revenue` : "");
 
   return (
     <div className="space-y-6">
-      <PageHeader
-        title="Finance Overview"
-        description="CRM-calculated business performance — not an official GST return or accounting ledger."
+      <FinanceHeader
+        title="Profit & Loss"
+        description="The standard income statement: revenue from finished tours, minus tour costs and GST (gross profit), minus running costs (net profit). Pick dates to see any period."
         action={
-          <div className="flex items-center gap-3">
+          <div className="flex w-full flex-wrap items-center gap-3 sm:w-auto">
             <DateRangeFilter from={dateFrom} to={dateTo} onFromChange={setDateFrom} onToChange={setDateTo} label="Period" />
             {loading && <span className="text-xs text-muted-foreground">Updating…</span>}
           </div>
         }
       />
 
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-        <StatCard
-          label="Revenue"
-          value={formatCurrencyCompact(pnl.revenue)}
-          icon={IndianRupee}
-          accent="bg-emerald-500/10 text-emerald-600 dark:text-emerald-400"
-          sub="Completed tours"
-        />
-        <StatCard
-          label="Gross Profit"
-          value={formatCurrencyCompact(pnl.grossProfit)}
+      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+        <KpiCard label="Revenue" icon={IndianRupee} value={formatCurrencyCompact(pnl.revenue)} hint="Finished tours, after discounts." />
+        <KpiCard
+          label="Gross profit"
           icon={TrendingUp}
-          accent="bg-teal-500/10 text-teal-600 dark:text-teal-400"
+          tone="good"
+          value={formatCurrencyCompact(pnl.grossProfit)}
+          hint={pct(pnl.grossProfit) || "Revenue − tour costs − GST."}
         />
-        <StatCard
-          label="Net Profit"
-          value={formatCurrencyCompact(pnl.netProfit)}
+        <KpiCard
+          label={pnl.netProfit < 0 ? "Net loss" : "Net profit"}
           icon={Wallet}
-          accent="bg-blue-500/10 text-blue-600 dark:text-blue-400"
-          sub="After operating expenses"
+          tone={signTone(pnl.netProfit)}
+          value={formatCurrencyCompact(pnl.netProfit)}
+          hint="Gross profit − operating expenses."
         />
-        <StatCard
-          label="Net Position"
-          value={formatCurrencyCompact(money.netPosition)}
+        <KpiCard
+          label="Net cash position"
           icon={Scale}
-          accent="bg-purple-500/10 text-purple-600 dark:text-purple-400"
-          sub="Money in − money out"
+          tone={signTone(money.netPosition)}
+          value={formatCurrencyCompact(money.netPosition)}
+          hint="Money collected − expenses paid."
         />
       </div>
 
@@ -215,17 +210,17 @@ export function FinanceOverviewClient({ initial }: { initial: OverviewData }) {
         <div className="bg-card rounded-2xl border border-border shadow-sm p-5">
           <CardHeader
             icon={Receipt}
-            title="Profit & Loss"
-            description="Completed tours only, based on the CRM's existing GST and profit logic."
+            title="Income statement"
+            description="Read top to bottom: each red line is taken away from the line above it."
           />
           <RevenueSplitBar revenue={pnl.revenue} cost={pnl.cost} profit={pnl.grossProfit} />
           <LineRow
-            label="Completed Booking Revenue"
+            label="Revenue (finished tours)"
             value={pnl.revenue}
             tooltip="Estimated — sum of the booking total (after discount) for every completed tour in this period."
           />
           <LineRow
-            label="Booking / Service Costs"
+            label="Tour costs (hotels, cabs, activities)"
             value={pnl.cost}
             variant="subtract"
             tooltip="CRM calculated — sum of the recorded service costs (hotel/transport/activity/other) on each completed booking."
@@ -242,7 +237,7 @@ export function FinanceOverviewClient({ initial }: { initial: OverviewData }) {
             tooltip="CRM calculated — Revenue minus Service Costs minus GST, floored at zero. Same formula the sales-commission calculation already uses."
           />
           <LineRow
-            label="Operating Expenses"
+            label="Operating expenses"
             value={pnl.operatingExpenses}
             variant="subtract"
             tooltip="Recorded Expenses (excluding any linked to an already-counted Salary payout) plus salary actually paid via the existing Salary module in this period."
@@ -258,10 +253,10 @@ export function FinanceOverviewClient({ initial }: { initial: OverviewData }) {
         <div className="bg-card rounded-2xl border border-border shadow-sm p-5">
           <CardHeader
             icon={Scale}
-            title="Business Money"
-            description="Recorded collections and expenses — not a bank balance or cash-in-hand figure."
+            title="Cash flow (recorded)"
+            description="Money that came in from guests vs money spent running the business — not a bank balance."
           />
-          <div className="grid grid-cols-3 gap-3 mb-5">
+          <div className="grid grid-cols-1 gap-3 mb-5 sm:grid-cols-3 lg:grid-cols-1 xl:grid-cols-3">
             <MoneyTile
               label="Money In"
               value={money.moneyIn}

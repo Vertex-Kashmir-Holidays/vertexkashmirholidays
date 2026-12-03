@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { LEGAL_SLUGS } from "@/lib/legal/content";
+import { LEGACY_TOP_LEVEL_SLUGS } from "@/lib/seo/legacyUrls";
 
 // Tour Collections are served at the top level (/kashmir-tour-packages) by the
 // shared (public)/[slug] route, alongside the legal pages. A slug must never
@@ -38,6 +39,8 @@ const RESERVED_TOP_LEVEL_SLUGS = new Set<string>([
   "hero",
   "itinerary",
   "uploads",
+  // old WordPress URLs — 410 Gone or redirected (src/lib/seo/legacyUrls.ts)
+  ...LEGACY_TOP_LEVEL_SLUGS,
 ]);
 
 export const COLLECTION_SLUG_RE = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;

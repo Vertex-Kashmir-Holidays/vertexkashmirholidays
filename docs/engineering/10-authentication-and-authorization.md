@@ -28,6 +28,13 @@ Both Google paths funnel through the same shared `resolveGoogleCustomer()` helpe
 
 Staff/admin accounts additionally support **TOTP MFA** as a second factor (`MFA_REQUIRED_ROLES = [SUPERADMIN, ADMIN]` in `src/lib/rbac.ts`).
 
+## Unfinished sign-ins and password changes
+
+- `auth()` (`src/lib/auth.ts`) returns `null` while MFA or a forced password change is still due, so every page and route is closed by default. `authAllowingPending()` returns the raw session; use it only for the steps that finish sign-in, the layouts around them, post-login routing and the public checkout.
+- `mfaPending` clears only against a short-lived proof issued by the MFA verify/confirm routes (`src/lib/security/sessionProof.ts`). Values the browser sends to `update()` are never trusted.
+- A temp password (`mustChangePassword`) forces a change for **staff and customers alike**; MFA comes first for admins.
+- Each session carries a fingerprint of the password hash. Any password change or reset ends all of that user's sessions, and they sign in again.
+
 ## Authorization: three independent layers
 
 ```mermaid
@@ -44,7 +51,7 @@ flowchart TD
 
 ### Layer 1 — Edge Middleware (`src/proxy.ts`)
 
-- **Matcher**: all routes except static assets (`_next/static`, `_next/image`, favicon, common file extensions) and RSC prefetch requests (`next-router-prefetch`/`purpose: prefetch` headers).
+- **Matcher**: all routes except static assets (`_next/static`, `_next/image`, favicon, common file extensions) and RSC prefetch requests (`next-router-prefetch`/`purpose: prefetch` headers). `/admin`, `/account` and `/api` are always matched, so neither exclusion can skip the auth gate.
 - `needsAuth` is true **only** for paths starting with `/admin`, `/account`, `/api`, or exactly `/login`. Everything else (public ISR pages) skips NextAuth's session machinery entirely — deliberately, to prevent `auth()`'s `Set-Cookie` behavior from forcing every public page into dynamic SSR and breaking ISR caching.
 - CSP is generated here (see §21) with a nonce for authenticated routes, a static precomputed CSP for everything else.
 - `X-Robots-Tag: noindex, nofollow` is added for any request whose `Host` header isn't the literal production domain (defense-in-depth against a preview URL getting indexed).

@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import NextAuth from "next-auth";
 import { authConfig } from "@/lib/auth.config";
+import { isLegacyGonePath } from "@/lib/seo/legacyUrls";
 
 const { auth } = NextAuth(authConfig);
 
@@ -198,6 +199,13 @@ const PRODUCTION_HOST = "vertexkashmirholidays.com";
 
 export default function middleware(req: NextRequest) {
   const { pathname } = req.nextUrl;
+  // Old WordPress URLs Google still lists → 410 Gone, so they drop out of the index.
+  if (isLegacyGonePath(pathname)) {
+    return new NextResponse(
+      '<!doctype html><meta charset="utf-8"><title>Page removed</title><p>This page no longer exists. <a href="/">Go to Vertex Kashmir Holidays</a></p>',
+      { status: 410, headers: { "Content-Type": "text/html; charset=utf-8", "X-Robots-Tag": "noindex" } },
+    );
+  }
   const needsAuth =
     pathname.startsWith("/admin") ||
     pathname.startsWith("/account") ||
@@ -226,9 +234,13 @@ export default function middleware(req: NextRequest) {
 
 // Match all routes except Next.js internal static assets and image optimisation
 // endpoints. The 'missing' clause skips RSC prefetch requests (they're not HTML
-// documents and don't need a nonce injected).
+// documents and don't need a nonce injected) — except under /admin, /account and
+// /api, where skipping would let a hand-added prefetch header bypass the auth gate.
 export const config = {
   matcher: [
+    "/admin/:path*",
+    "/account/:path*",
+    "/api/:path*",
     {
       source:
         "/((?!_next/static|_next/image|favicon\\.ico|.*\\.(?:svg|png|jpg|jpeg|gif|webp|ico|woff2?)$).*)",

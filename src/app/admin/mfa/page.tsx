@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
-import { auth } from "@/lib/auth";
+import { authAllowingPending } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { MfaEnrollForm } from "@/components/admin/mfa/MfaEnrollForm";
 import { MfaChallengeForm } from "@/components/admin/mfa/MfaChallengeForm";
@@ -9,7 +9,7 @@ export const metadata: Metadata = { title: "Two-factor authentication" };
 export const dynamic = "force-dynamic";
 
 export default async function AdminMfaPage() {
-  const session = await auth();
+  const session = await authAllowingPending();
   if (!session?.user) redirect("/login");
   // Nothing to do here if this account doesn't need MFA or already cleared it.
   if (!session.user.mfaPending) redirect("/admin/dashboard");

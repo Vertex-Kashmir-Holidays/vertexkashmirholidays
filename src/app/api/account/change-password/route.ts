@@ -2,12 +2,12 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import bcrypt from "bcryptjs";
 import { prisma } from "@/lib/prisma";
-import { auth } from "@/lib/auth";
+import { authAllowingPending } from "@/lib/auth";
 
 export const dynamic = "force-dynamic";
 
 // Forced first-login password change for accounts created with a system-issued
-// temp password. The valid session is the proof of identity here (the customer
+// temp password. The valid session is the proof of identity here (the user
 // just authenticated with the temp password), so no current-password re-entry is
 // required — but the server still clears the flag authoritatively.
 const schema = z.object({
@@ -15,9 +15,13 @@ const schema = z.object({
 });
 
 export async function POST(req: Request) {
-  const session = await auth();
+  const session = await authAllowingPending();
   if (!session?.user) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  }
+  // No current password is asked for, so this only works for a forced change, after MFA.
+  if (session.user.mfaPending || !session.user.mustChangePassword) {
+    return NextResponse.json({ error: "Forbidden" }, { status: 403 });
   }
 
   let body: unknown;
