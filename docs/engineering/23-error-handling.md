@@ -60,7 +60,7 @@ API error responses are deliberately short and human-readable — "Failed to sav
 
 - `.ai/instructions/architecture.md` §11 — the source principles this section documents
 - `.ai/skills/api-route.md` → Error Handling — the per-route convention detail
-- §06 Frontend Architecture — the `loading.tsx` coverage (32 files) contrasted against this section's narrow `error.tsx` coverage (2 files)
+- §06 Frontend Architecture — the `loading.tsx` coverage (29 files) contrasted against this section's narrow `error.tsx` coverage (2 files)
 - §09 API Architecture — every route's specific error behavior
 - §33 Troubleshooting — practical symptom-to-cause mapping when an error surfaces
 - §35 Technical Debt — the missing `global-error.tsx` and unstandardized validation-error status codes, as tracked items

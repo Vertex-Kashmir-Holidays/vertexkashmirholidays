@@ -114,6 +114,16 @@ const nextConfig: NextConfig = {
       },
       { source: "/campaign", destination: "/adventures", permanent: true },
       { source: "/campaign/:slug*", destination: "/adventures/:slug*", permanent: true },
+      // Old WordPress URLs still in Google that have a real new page. Junk ones
+      // without a replacement answer 410 Gone instead (src/lib/seo/legacyUrls.ts —
+      // keep its LEGACY_REDIRECT_TOP_LEVEL in sync with these sources).
+      { source: "/privacy-policy-2", destination: "/privacy-policy", permanent: true },
+      { source: "/location/gurez", destination: "/destinations/gurez-valley", permanent: true },
+      { source: "/destination/gurez", destination: "/destinations/gurez-valley", permanent: true },
+      { source: "/location/:slug", destination: "/destinations/:slug", permanent: true },
+      { source: "/destination/:slug", destination: "/destinations/:slug", permanent: true },
+      { source: "/tour/:slug*", destination: "/kashmir-tour-packages", permanent: true },
+      { source: "/activities/rafting", destination: "/activities/river-rafting-pahalgam", permanent: true },
       // Admin module renamed Campaigns → Adventures — keep old bookmarks working.
       { source: "/admin/campaigns", destination: "/admin/adventures", permanent: true },
       {
@@ -130,6 +140,14 @@ const nextConfig: NextConfig = {
       {
         source: "/:path*",
         has: [{ type: "host", value: "vertexkashmirholidays.vercel.app" }],
+        destination: "https://vertexkashmirholidays.com/:path*",
+        permanent: true,
+      },
+      // Same for www. — it served every page (noindexed), so links to www
+      // passed nothing to the real domain.
+      {
+        source: "/:path*",
+        has: [{ type: "host", value: "www.vertexkashmirholidays.com" }],
         destination: "https://vertexkashmirholidays.com/:path*",
         permanent: true,
       },

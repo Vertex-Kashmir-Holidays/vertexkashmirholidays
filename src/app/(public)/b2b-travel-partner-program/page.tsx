@@ -120,7 +120,7 @@ const FAQS: { question: string; answer: string }[] = [
   {
     question: "What services can B2B partners book?",
     answer:
-      "Partners can book Kashmir tour packages, hotels, houseboats, airport transfers, private transportation, local sightseeing across destinations like Gulmarg, Pahalgam, Sonamarg, Doodhpathri and Yusmarg, activities including the Gulmarg Gondola, honeymoon packages, family holidays, group tours, fully customised itineraries and on-ground Kashmir support.",
+      "Partners can book Kashmir tour packages, hotels, houseboats, airport transfers, private transportation, local sightseeing across destinations like Gulmarg, Pahalgam and Sonamarg, activities including the Gulmarg Gondola, honeymoon packages, family holidays, group tours, fully customised itineraries and on-ground Kashmir support.",
   },
   {
     question: "How do I request a B2B quotation?",
@@ -199,7 +199,7 @@ const SERVICES: { label: string; icon: typeof Hotel; href?: string }[] = [
 // Single consolidated destinations line, rendered as a full-width band below
 // the grid, rather than a separate grid tile per place.
 const DESTINATIONS_SUMMARY =
-  "Srinagar, Gulmarg, Pahalgam, Sonamarg, Doodhpathri, Yusmarg & more Kashmir destinations";
+  "Srinagar, Gulmarg, Pahalgam, Sonamarg & more Kashmir destinations";
 
 const BENEFITS = [
   "Competitive B2B net rates",
