@@ -19,6 +19,10 @@ export interface TourCategoryMeta {
   // sentence. Each one must read as unique text, not a shared template with
   // one word swapped, or Google collapses them into the same sitelink snippet.
   metaDescription: string;
+  /** Optional <title> override when searches for the category use different
+   *  words than pageTitle (e.g. Adventure views come from Ladakh searches).
+   *  Defaults to `Kashmir ${pageTitle}`. */
+  metaTitle?: string;
 }
 
 export const TOUR_CATEGORY_META: Record<TourCategory, TourCategoryMeta> = {
@@ -49,8 +53,11 @@ export const TOUR_CATEGORY_META: Record<TourCategory, TourCategoryMeta> = {
     emoji: "🏔",
     cardDescription:
       "Offbeat road trips to Gurez Valley, Nubra and Pangong, with private transport and acclimatisation built in.",
+    // Search Console 2026-12: this page's views come mostly from "leh ladakh
+    // adventure tour packages" (position ~6), so the title leads with Ladakh.
+    metaTitle: "Ladakh & Kashmir Adventure Tours | Nubra, Pangong, Gurez",
     metaDescription:
-      "Offbeat Kashmir and Ladakh road trips — Gurez Valley, Nubra and Pangong — with private transport, acclimatisation built in and transparent pricing.",
+      "Leh Ladakh and offbeat Kashmir road trips (Khardung La, Nubra, Pangong and Gurez Valley) with acclimatisation built in, private transport and a local team.",
   },
   LUXURY: {
     slug: "luxury-tour-packages",
