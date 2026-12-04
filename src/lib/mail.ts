@@ -1113,6 +1113,78 @@ export function reviewRequestHtml(data: ReviewRequestEmailData): string {
   });
 }
 
+// ─── Partner alert: new expense added ───────────────────────────────────────
+
+export interface ExpenseAddedEmailData {
+  partnerName: string;
+  addedBy: string;
+  /** Pre-formatted, e.g. "₹2,500". */
+  amount: string;
+  category: string;
+  date: string;
+  description?: string | null;
+  /** Partner name, or "Business account". */
+  paidBy: string;
+  paymentMethod?: string | null;
+  expensesUrl: string;
+}
+
+function expenseFacts(data: ExpenseAddedEmailData): [string, string][] {
+  const facts: [string, string][] = [
+    ["Amount", data.amount],
+    ["Category", data.category],
+    ["Date", data.date],
+  ];
+  if (data.description) facts.push(["Description", data.description]);
+  facts.push(["Paid by", data.paidBy]);
+  if (data.paymentMethod) facts.push(["Payment method", data.paymentMethod]);
+  facts.push(["Added by", data.addedBy]);
+  return facts;
+}
+
+export function expenseAddedText(data: ExpenseAddedEmailData): string {
+  return [
+    "New Expense Added — Vertex Kashmir Holidays",
+    "",
+    `Hello ${data.partnerName},`,
+    "",
+    `${data.addedBy} added a new business expense.`,
+    "",
+    ...expenseFacts(data).map(([k, v]) => `${k}: ${v}`),
+    "",
+    `Open Expenses: ${data.expensesUrl}`,
+  ].join("\n");
+}
+
+export function expenseAddedHtml(data: ExpenseAddedEmailData): string {
+  const content = `          <tr>
+           <td class="vk-px" style="padding:28px 28px 8px;font-family:Arial,Helvetica,sans-serif">
+             <h1 style="margin:0 0 10px;color:${BRAND};font-size:20px;font-weight:700">New Expense Added</h1>
+             <p style="margin:0;color:#444444;font-size:14px;line-height:1.6">Hello ${escapeHtml(data.partnerName)}, ${escapeHtml(data.addedBy)} added a new business expense.</p>
+           </td>
+         </tr>
+         <tr>
+           <td class="vk-px" style="padding:8px 28px 4px">
+             <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="border-collapse:collapse;border-top:1px solid #eeeeee">
+${expenseFacts(data)
+  .map(([k, v]) => detailRow(k, v))
+  .join("\n")}
+             </table>
+           </td>
+         </tr>
+         <tr>
+           <td class="vk-px" style="padding:18px 28px 28px;font-family:Arial,Helvetica,sans-serif">
+             <a href="${escapeHtml(data.expensesUrl)}" style="display:inline-block;padding:11px 20px;border-radius:10px;background:${BRAND};color:#ffffff;font-size:13px;font-weight:700;text-decoration:none">View Expenses</a>
+           </td>
+         </tr>`;
+
+  return emailShell({
+    title: "New expense added",
+    preheader: `${escapeHtml(data.amount)} · ${escapeHtml(data.category)} · added by ${escapeHtml(data.addedBy)}`,
+    contentHtml: content,
+  });
+}
+
 // Escapes user-supplied values before they are interpolated into email HTML, so
 // a name/message can never inject markup into the message.
 function escapeHtml(value: string): string {

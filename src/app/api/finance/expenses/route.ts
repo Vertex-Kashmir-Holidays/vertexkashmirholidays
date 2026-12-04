@@ -1,10 +1,11 @@
-import { NextRequest, NextResponse } from "next/server";
+import { after, NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { requirePermission } from "@/lib/permissions";
 import { PAYMENT_METHODS } from "@/lib/payments/gst";
 import { paidByFields, resolvePaidBy } from "@/lib/finance/paidBy";
+import { notifyExpenseAdded } from "@/lib/notifications";
 
 export const dynamic = "force-dynamic";
 
@@ -136,6 +137,8 @@ export async function POST(req: NextRequest) {
         createdById: userId,
       },
     });
+    // Both partners get bell + push + email; after() so it never slows the save.
+    after(() => notifyExpenseAdded(expense.id));
     return NextResponse.json(expense, { status: 201 });
   } catch (err) {
     const msg = err instanceof Error ? err.message : "";
