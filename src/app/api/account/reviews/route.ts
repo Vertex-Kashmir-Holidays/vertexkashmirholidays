@@ -1,14 +1,15 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { auth } from "@/lib/auth";
-import { REVIEWABLE_BOOKING_STATUSES } from "@/lib/reviews";
+import { reviewableBookingWhere } from "@/lib/reviews";
 import { z } from "zod";
 
-// Customer self-service review creation. Scoped to the authenticated user; the
-// customer may only review a tour they have a completed booking for, and only
-// once per tour (enforced by the @@unique([userId, tourId]) constraint).
+// Customer self-service review creation — a "Verified trip" review. Scoped to
+// the authenticated user: the review is written for one of their own finished
+// direct bookings (package or custom trip; see reviewableBookingWhere), once
+// per booking (Review.bookingId is unique). New reviews wait for admin approval.
 const schema = z.object({
-  tourId: z.string().min(1),
+  bookingId: z.string().min(1),
   rating: z.coerce.number().int().min(1).max(5),
   body: z.string().min(10, "Review must be at least 10 characters").max(2000),
 });
@@ -31,28 +32,15 @@ export async function POST(request: Request) {
   if (!parsed.success) {
     return NextResponse.json({ error: parsed.error.flatten() }, { status: 422 });
   }
-  const { tourId, rating, body } = parsed.data;
+  const { bookingId, rating, body } = parsed.data;
 
-  // Verified purchase: the tour must be published and the customer must have a
-  // completed (CONFIRMED/PAID) booking for it.
-  const [tour, booking] = await Promise.all([
-    prisma.tour.findFirst({ where: { id: tourId, published: true }, select: { id: true } }),
-    prisma.booking.findFirst({
-      where: {
-        userId,
-        tourId,
-        deletedAt: null,
-        status: { in: [...REVIEWABLE_BOOKING_STATUSES] },
-      },
-      select: { id: true },
-    }),
-  ]);
-  if (!tour) {
-    return NextResponse.json({ error: "Tour not found." }, { status: 404 });
-  }
+  const booking = await prisma.booking.findFirst({
+    where: { AND: [{ id: bookingId }, reviewableBookingWhere(userId, session.user.email)] },
+    select: { id: true, tour: { select: { id: true, published: true } } },
+  });
   if (!booking) {
     return NextResponse.json(
-      { error: "You can only review tours you have travelled on." },
+      { error: "You can review a trip once it has finished, and only once." },
       { status: 403 },
     );
   }
@@ -62,17 +50,26 @@ export async function POST(request: Request) {
 
   try {
     const review = await prisma.review.create({
-      data: { tourId, userId, name, rating, body, approved: false },
+      data: {
+        bookingId: booking.id,
+        // Package-tour trips also count towards that tour's rating once approved.
+        tourId: booking.tour?.published ? booking.tour.id : null,
+        userId,
+        name,
+        rating,
+        body,
+        approved: false,
+      },
     });
     return NextResponse.json(
-      { ...review, message: "Review submitted — it will appear after moderation." },
+      { ...review, message: "Thank you! Your review will appear once our team has checked it." },
       { status: 201 },
     );
   } catch (e) {
     const msg = e instanceof Error ? e.message : "";
-    if (msg.includes("P2002")) {
+    if (msg.includes("P2002") || msg.includes("Unique constraint")) {
       return NextResponse.json(
-        { error: "You have already reviewed this tour. Edit your existing review instead." },
+        { error: "You have already reviewed this trip. Edit your existing review instead." },
         { status: 409 },
       );
     }

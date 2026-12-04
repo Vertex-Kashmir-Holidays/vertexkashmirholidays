@@ -3,6 +3,7 @@ import { prisma } from "@/lib/prisma";
 import { auth } from "@/lib/auth";
 import { can } from "@/lib/permissions";
 import { isAdminRole } from "@/lib/itinerary/access";
+import { VERIFIED_BOOKING_SELECT, verifiedTripLabel } from "@/lib/reviews";
 import { ReviewsClient } from "@/components/admin/reviews/ReviewsClient";
 import { ContentForm, type ContentGroup } from "@/components/admin/pages/ContentForm";
 import { PageEditorHeader } from "@/components/admin/pages/PageEditorHeader";
@@ -36,6 +37,7 @@ export default async function AdminReviewsPage() {
         include: {
           tour: { select: { title: true, slug: true } },
           user: { select: { image: true } },
+          booking: VERIFIED_BOOKING_SELECT,
         },
       }),
       prisma.review.count(),
@@ -56,7 +58,10 @@ export default async function AdminReviewsPage() {
         canEdit={canEdit}
       />
       <ReviewsClient
-        initialReviews={reviews}
+        initialReviews={reviews.map(({ booking, ...r }) => ({
+          ...r,
+          verifiedLabel: verifiedTripLabel(booking),
+        }))}
         totalCount={totalCount}
         pendingCount={pendingCount}
         tours={tours}

@@ -105,6 +105,7 @@ export default async function AdventurePage({ params }: PageProps) {
     name: r.name,
     location: r.location ?? '',
     quote: r.quote,
+    verifiedLabel: r.verifiedLabel,
   }));
 
   const data: AdventureData = {

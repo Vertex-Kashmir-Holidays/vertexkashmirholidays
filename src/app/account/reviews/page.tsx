@@ -2,18 +2,34 @@ import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
-import { REVIEWABLE_BOOKING_STATUSES } from "@/lib/reviews";
+import { reviewableBookingWhere } from "@/lib/reviews";
 import { AccountReviews } from "@/components/account/AccountReviews";
 
 export const metadata: Metadata = { title: "My Reviews" };
 export const dynamic = "force-dynamic";
 
-export default async function AccountReviewsPage() {
+const fmtDate = (d: Date) =>
+  d.toLocaleDateString("en-IN", {
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+    timeZone: "Asia/Kolkata",
+  });
+
+// "Premium Kashmir Tour Package · 12 Nov 2026", or "Kashmir trip · …" for a
+// custom (non-package) trip.
+const tripLabel = (b: { travelDate: Date; tour: { title: string } | null }) =>
+  `${b.tour?.title ?? "Kashmir trip"} · ${fmtDate(b.travelDate)}`;
+
+type PageProps = { searchParams: Promise<{ booking?: string }> };
+
+export default async function AccountReviewsPage({ searchParams }: PageProps) {
   const session = await auth();
   if (!session?.user) {
     redirect("/login");
   }
   const userId = session.user.id;
+  const { booking: requestedBookingId } = await searchParams;
 
   const [reviews, bookings] = await Promise.all([
     prisma.review.findMany({
@@ -25,33 +41,19 @@ export default async function AccountReviewsPage() {
         body: true,
         approved: true,
         createdAt: true,
-        tour: { select: { id: true, title: true, slug: true } },
+        tour: { select: { title: true } },
+        booking: { select: { travelDate: true, tour: { select: { title: true } } } },
       },
     }),
-    // Tours the customer has actually travelled on (completed bookings).
+    // Finished trips (package or custom) that don't have a review yet.
     prisma.booking.findMany({
-      where: {
-        userId,
-        deletedAt: null,
-        status: { in: [...REVIEWABLE_BOOKING_STATUSES] },
-        tourId: { not: null },
-      },
-      select: { tour: { select: { id: true, title: true, slug: true, published: true } } },
+      where: reviewableBookingWhere(userId, session.user.email),
+      orderBy: { travelDate: "desc" },
+      select: { id: true, travelDate: true, tour: { select: { title: true } } },
     }),
   ]);
 
-  // Distinct, published tours that don't already have a review from this user.
-  const reviewedTourIds = new Set(reviews.map((r) => r.tour.id));
-  const seen = new Set<string>();
-  const reviewableTours = bookings
-    .map((b) => b.tour)
-    .filter((t): t is NonNullable<typeof t> => !!t && t.published)
-    .filter((t) => {
-      if (seen.has(t.id) || reviewedTourIds.has(t.id)) return false;
-      seen.add(t.id);
-      return true;
-    })
-    .map((t) => ({ id: t.id, title: t.title }));
+  const reviewableTrips = bookings.map((b) => ({ id: b.id, label: tripLabel(b) }));
 
   return (
     <AccountReviews
@@ -61,9 +63,14 @@ export default async function AccountReviewsPage() {
         body: r.body,
         approved: r.approved,
         createdAt: r.createdAt.toISOString(),
-        tourTitle: r.tour.title,
+        tripTitle: r.booking ? tripLabel(r.booking) : (r.tour?.title ?? "Kashmir trip"),
+        verified: !!r.booking,
       }))}
-      reviewableTours={reviewableTours}
+      reviewableTrips={reviewableTrips}
+      // Opened from the "How was Kashmir?" email: start the form on that trip.
+      initialBookingId={
+        reviewableTrips.some((t) => t.id === requestedBookingId) ? requestedBookingId : undefined
+      }
     />
   );
 }

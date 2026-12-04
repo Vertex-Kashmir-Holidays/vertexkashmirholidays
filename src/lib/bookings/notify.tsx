@@ -21,6 +21,9 @@ import {
   paymentInvoiceText,
   driverDetailsHtml,
   driverDetailsText,
+  reviewRequestHtml,
+  reviewRequestText,
+  siteUrl,
   type InvoiceService,
   ADMIN_COPY,
 } from "@/lib/mail";
@@ -397,6 +400,47 @@ export async function sendDriverDetailsEmail(
     return { delivered: res.delivered };
   } catch (err) {
     console.error("[notify] driver details email failed", err);
+    return { delivered: false };
+  }
+}
+
+/**
+ * "How was Kashmir?" review request to the customer, the day after the trip
+ * ends (src/app/api/cron/review-requests). Links straight to the review form
+ * for this booking. Best-effort; the cron decides eligibility.
+ */
+export async function sendReviewRequestEmail(bookingId: string): Promise<{ delivered: boolean }> {
+  try {
+    const booking = await prisma.booking.findUnique({
+      where: { id: bookingId },
+      include: {
+        tour: { select: { title: true } },
+        user: { select: { name: true, email: true } },
+      },
+    });
+    if (!booking) return { delivered: false };
+
+    const to = booking.guestEmail ?? booking.user?.email ?? null;
+    if (!to) return { delivered: false };
+
+    const payload = {
+      guestName: booking.guestName || booking.user?.name || "Guest",
+      tourTitle: booking.tour?.title ?? null,
+      travelDate: fmtDate(booking.travelDate),
+      reviewUrl: `${siteUrl()}/account/reviews?booking=${booking.id}`,
+      whatsappNumber: await whatsappNumber(),
+    };
+
+    const res = await sendMail({
+      to,
+      bcc: internalBcc,
+      subject: "How was Kashmir? | Vertex Kashmir Holidays",
+      html: reviewRequestHtml(payload),
+      text: reviewRequestText(payload),
+    });
+    return { delivered: res.delivered };
+  } catch (err) {
+    console.error("[notify] review request email failed", err);
     return { delivered: false };
   }
 }

@@ -3,7 +3,7 @@
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
-import { Star, Pencil, Trash2, Plus, X, Loader2 } from "lucide-react";
+import { Star, Pencil, Trash2, Plus, X, Loader2, BadgeCheck } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 interface ReviewRow {
@@ -12,17 +12,22 @@ interface ReviewRow {
   body: string;
   approved: boolean;
   createdAt: string;
-  tourTitle: string;
+  tripTitle: string;
+  /** Written for a finished booking — shown publicly as a "Verified trip". */
+  verified: boolean;
 }
 
-interface ReviewableTour {
+interface ReviewableTrip {
+  /** Booking id. */
   id: string;
-  title: string;
+  label: string;
 }
 
 interface Props {
   reviews: ReviewRow[];
-  reviewableTours: ReviewableTour[];
+  reviewableTrips: ReviewableTrip[];
+  /** Pre-selects a trip and opens the form (link from the review email). */
+  initialBookingId?: string;
 }
 
 // Clickable 1-5 star selector.
@@ -77,13 +82,13 @@ function StarsRow({ rating }: { rating: number }) {
   );
 }
 
-export function AccountReviews({ reviews, reviewableTours }: Props) {
+export function AccountReviews({ reviews, reviewableTrips, initialBookingId }: Props) {
   const router = useRouter();
   const [isPending, startTransition] = useTransition();
 
   // Add-review form state
-  const [adding, setAdding] = useState(false);
-  const [newTourId, setNewTourId] = useState("");
+  const [adding, setAdding] = useState(!!initialBookingId);
+  const [newBookingId, setNewBookingId] = useState(initialBookingId ?? "");
   const [newRating, setNewRating] = useState(0);
   const [newBody, setNewBody] = useState("");
 
@@ -96,13 +101,13 @@ export function AccountReviews({ reviews, reviewableTours }: Props) {
 
   function resetAdd() {
     setAdding(false);
-    setNewTourId("");
+    setNewBookingId("");
     setNewRating(0);
     setNewBody("");
   }
 
   function submitNew() {
-    if (!newTourId) return toast.error("Pick a tour to review.");
+    if (!newBookingId) return toast.error("Pick a trip to review.");
     if (newRating < 1) return toast.error("Please choose a star rating.");
     if (newBody.trim().length < 10) return toast.error("Review must be at least 10 characters.");
     startTransition(async () => {
@@ -110,7 +115,11 @@ export function AccountReviews({ reviews, reviewableTours }: Props) {
         const res = await fetch("/api/account/reviews", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ tourId: newTourId, rating: newRating, body: newBody.trim() }),
+          body: JSON.stringify({
+            bookingId: newBookingId,
+            rating: newRating,
+            body: newBody.trim(),
+          }),
         });
         const data = await res.json().catch(() => ({}));
         if (!res.ok)
@@ -177,10 +186,10 @@ export function AccountReviews({ reviews, reviewableTours }: Props) {
         <div>
           <h1 className="font-display text-xl font-extrabold text-foreground">My Reviews</h1>
           <p className="mt-0.5 text-xs text-muted-foreground">
-            Share your experience on tours you&apos;ve travelled with us.
+            Share your experience of trips you&apos;ve travelled with us.
           </p>
         </div>
-        {reviewableTours.length > 0 && !adding && (
+        {reviewableTrips.length > 0 && !adding && (
           <button
             onClick={() => setAdding(true)}
             className="flex shrink-0 items-center gap-1.5 rounded-xl bg-primary px-3.5 py-2 text-sm font-bold text-primary-foreground transition hover:brightness-110"
@@ -205,16 +214,16 @@ export function AccountReviews({ reviews, reviewableTours }: Props) {
           </div>
           <div className="space-y-4">
             <div>
-              <label className="mb-1 block text-xs font-semibold text-muted-foreground">Tour</label>
+              <label className="mb-1 block text-xs font-semibold text-muted-foreground">Trip</label>
               <select
-                value={newTourId}
-                onChange={(e) => setNewTourId(e.target.value)}
+                value={newBookingId}
+                onChange={(e) => setNewBookingId(e.target.value)}
                 className={inputCls}
               >
-                <option value="">Select a tour…</option>
-                {reviewableTours.map((t) => (
+                <option value="">Select a trip…</option>
+                {reviewableTrips.map((t) => (
                   <option key={t.id} value={t.id}>
-                    {t.title}
+                    {t.label}
                   </option>
                 ))}
               </select>
@@ -266,9 +275,9 @@ export function AccountReviews({ reviews, reviewableTours }: Props) {
           <Star className="mx-auto h-8 w-8 text-muted-foreground/40" />
           <p className="mt-3 text-sm font-semibold text-foreground">No reviews yet</p>
           <p className="mt-1 text-xs text-muted-foreground">
-            {reviewableTours.length > 0
-              ? "Write a review for a tour you've travelled on."
-              : "You can review a tour once your booking is confirmed."}
+            {reviewableTrips.length > 0
+              ? "Write a review for a trip you've travelled on."
+              : "You can write a review once your trip with us has finished."}
           </p>
         </div>
       ) : (
@@ -279,7 +288,7 @@ export function AccountReviews({ reviews, reviewableTours }: Props) {
               <div key={r.id} className="rounded-2xl border border-border bg-card p-5 shadow-sm">
                 <div className="flex items-start justify-between gap-4">
                   <div className="min-w-0">
-                    <p className="truncate text-sm font-bold text-foreground">{r.tourTitle}</p>
+                    <p className="truncate text-sm font-bold text-foreground">{r.tripTitle}</p>
                     <p className="mt-0.5 text-[12px] text-muted-foreground">
                       {new Date(r.createdAt).toLocaleDateString("en-IN", {
                         day: "numeric",
@@ -296,6 +305,11 @@ export function AccountReviews({ reviews, reviewableTours }: Props) {
                       >
                         {r.approved ? "Published" : "Pending review"}
                       </span>
+                      {r.verified && (
+                        <span className="ml-2 inline-flex items-center gap-0.5 font-semibold text-emerald-700 dark:text-emerald-400">
+                          <BadgeCheck className="h-3.5 w-3.5" /> Verified trip
+                        </span>
+                      )}
                     </p>
                   </div>
                   {!isEditing && (

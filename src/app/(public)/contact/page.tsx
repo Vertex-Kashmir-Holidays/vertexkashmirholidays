@@ -297,6 +297,7 @@ export default async function ContactPage() {
                 avatar: t.avatar,
                 quote: t.quote,
                 rating: t.rating,
+                verifiedLabel: t.verifiedLabel,
               }))}
             />
             <ContactSocial

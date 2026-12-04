@@ -59,6 +59,7 @@ export interface AdventureTestimonial {
   name: string;
   location: string;
   quote: string;
+  verifiedLabel?: string | null;
 }
 
 export interface AdventureFaq {

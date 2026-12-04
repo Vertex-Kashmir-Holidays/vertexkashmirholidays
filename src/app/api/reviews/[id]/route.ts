@@ -68,7 +68,7 @@ export async function PATCH(req: NextRequest, { params }: Params) {
     parsed.data.approved !== undefined && parsed.data.approved !== existing.approved;
   const approvedRatingChanged =
     parsed.data.rating !== undefined && updated.approved && parsed.data.rating !== existing.rating;
-  if (approvalChanged || approvedRatingChanged) {
+  if ((approvalChanged || approvedRatingChanged) && existing.tour) {
     await recomputeTourRating(existing.tour.id);
   }
 
@@ -85,6 +85,6 @@ export async function DELETE(_req: NextRequest, { params }: Params) {
   });
   if (!existing) return NextResponse.json({ error: "Not found" }, { status: 404 });
   await prisma.review.delete({ where: { id } });
-  await recomputeTourRating(existing.tour.id);
+  if (existing.tour) await recomputeTourRating(existing.tour.id);
   return NextResponse.json({ success: true });
 }

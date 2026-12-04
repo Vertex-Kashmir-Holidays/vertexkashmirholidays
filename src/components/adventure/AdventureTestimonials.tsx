@@ -4,6 +4,7 @@
 import { motion } from "framer-motion";
 import { SafeImage } from "@/components/ui/atoms/SafeImage";
 import { Star } from "lucide-react";
+import { VerifiedTripBadge } from "@/components/reviews/VerifiedTripBadge";
 import type { AdventureTestimonial } from "@/types/adventure";
 
 interface AdventureTestimonialsProps {
@@ -64,6 +65,7 @@ export function AdventureTestimonials({ testimonials }: AdventureTestimonialsPro
               <div>
                 <p className="text-[14px] font-bold text-foreground">{testimonial.name}</p>
                 <p className="text-[12px] text-muted-foreground">{testimonial.location}</p>
+                <VerifiedTripBadge label={testimonial.verifiedLabel ?? null} />
               </div>
             </div>
           </motion.div>

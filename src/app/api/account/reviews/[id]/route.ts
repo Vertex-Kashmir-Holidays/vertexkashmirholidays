@@ -15,7 +15,9 @@ const patchSchema = z.object({
 // the review (with tourId) or a NextResponse to return early.
 async function ownReviewOr(
   id: string,
-): Promise<{ id: string; tourId: string; approved: boolean; rating: number } | NextResponse> {
+): Promise<
+  { id: string; tourId: string | null; approved: boolean; rating: number } | NextResponse
+> {
   const session = await auth();
   if (!session?.user?.id) {
     return NextResponse.json({ error: "Not authenticated." }, { status: 401 });
@@ -58,7 +60,7 @@ export async function PATCH(req: NextRequest, { params }: Params) {
 
   // If it had been approved, removing it from the approved set changes the
   // tour aggregate.
-  if (owned.approved) await recomputeTourRating(owned.tourId);
+  if (owned.approved && owned.tourId) await recomputeTourRating(owned.tourId);
 
   return NextResponse.json({
     ...updated,
@@ -72,7 +74,7 @@ export async function DELETE(_req: NextRequest, { params }: Params) {
   if (owned instanceof NextResponse) return owned;
 
   await prisma.review.delete({ where: { id } });
-  if (owned.approved) await recomputeTourRating(owned.tourId);
+  if (owned.approved && owned.tourId) await recomputeTourRating(owned.tourId);
 
   return NextResponse.json({ success: true });
 }

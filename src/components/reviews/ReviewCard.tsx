@@ -3,6 +3,7 @@ import Link from "next/link";
 import { Star } from "lucide-react";
 import { imgSrc } from "@/lib/placeholder";
 import type { ReviewListItem } from "@/lib/reviews";
+import { VerifiedTripBadge } from "@/components/reviews/VerifiedTripBadge";
 
 // Grid-friendly review card for the /reviews page — distinct from
 // TestimonialsSection's card, which is sized/styled for a horizontal
@@ -43,6 +44,7 @@ export function ReviewCard({ review }: { review: ReviewListItem }) {
           ))}
         </span>
       </div>
+      <VerifiedTripBadge label={review.verifiedLabel} className="mt-3" />
       <p className="mt-3.5 line-clamp-5 flex-1 text-[14px] leading-relaxed text-foreground/80">
         {review.body}
       </p>
