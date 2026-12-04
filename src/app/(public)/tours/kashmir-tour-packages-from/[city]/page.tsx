@@ -235,6 +235,130 @@ export default async function KashmirFromCityPage({ params }: PageProps) {
           </section>
         )}
 
+        {/* Local operator + transparent booking system. Every claim maps to
+           something real: the Tangmarg office, our drivers, and what a customer
+           actually sees in /account (credentials email, published itinerary,
+           service tables, driver details, payments + receipts). Facts confirmed
+           by the owners 2026-12-04 — don't add claims that aren't in the system. */}
+        <section className="mt-10">
+          <h2 className="text-[22px] font-bold text-foreground sm:text-[26px]">
+            A Kashmir-based operator, with every detail in writing
+          </h2>
+          <p className="mt-2 max-w-3xl text-[15px] leading-relaxed text-muted-foreground">
+            Booking from {city.name}, you deal directly with the team that runs your trip in Kashmir
+            — and you can see every part of it, from confirmation to departure, in your own account.
+          </p>
+          <div className="mt-5 grid gap-4 md:grid-cols-2">
+            {[
+              {
+                title: "On the ground in Kashmir",
+                points: [
+                  "Locally owned and run. Our office is at Reram, Tangmarg, on the Gulmarg road, and our entire team is from the valley.",
+                  "Experienced local drivers who know these roads in every season, with our own vehicles on the road.",
+                  "Snow, road and weather conditions are checked every morning, and your day is adjusted before it affects your plans.",
+                  "Registered with J&K Tourism and GST registered, operating officially since 2023.",
+                ],
+              },
+              {
+                title: "Complete transparency, in your account",
+                points: [
+                  "Your own login from the moment you book, with credentials sent to you by email.",
+                  "Your confirmed day-by-day itinerary, available to view and download at any time.",
+                  "Every booked service: hotels with room type and check-in/check-out dates, cabs and activities.",
+                  "Your driver's name, phone number and vehicle number as soon as they are assigned.",
+                  "A clear price summary, every payment you make, and a downloadable receipt for each.",
+                ],
+              },
+            ].map((col) => (
+              <div
+                key={col.title}
+                className="rounded-2xl border border-border bg-card p-5 shadow-soft sm:p-6"
+              >
+                <h3 className="text-[16px] font-bold text-foreground">{col.title}</h3>
+                <ul className="mt-3.5 space-y-2.5">
+                  {col.points.map((point) => (
+                    <li
+                      key={point}
+                      className="flex gap-2.5 text-[14px] leading-relaxed text-muted-foreground"
+                    >
+                      <CheckCircle2
+                        className="mt-0.5 h-4 w-4 shrink-0 text-primary"
+                        strokeWidth={2}
+                      />
+                      {point}
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            ))}
+          </div>
+
+          {/* Honest comparison — "often" rather than "always", no operator named. */}
+          <div className="mt-6 overflow-hidden rounded-2xl border border-border bg-card shadow-soft">
+            <h3 className="px-5 pt-5 text-[16px] font-bold text-foreground sm:px-6">
+              How we differ from other Kashmir operators
+            </h3>
+            <p className="px-5 pt-1.5 text-[14px] text-muted-foreground sm:px-6">
+              Most local operators know the valley well. The difference is how much of your trip you
+              can see and check before, during and after it.
+            </p>
+            <div className="mt-4 hidden grid-cols-[1fr_1.3fr_1.3fr] gap-4 border-y border-border bg-muted/40 px-6 py-2.5 text-[12px] font-bold uppercase tracking-wide text-muted-foreground md:grid">
+              <span />
+              <span>What you often get</span>
+              <span className="text-primary">With Vertex</span>
+            </div>
+            <dl className="divide-y divide-border">
+              {[
+                [
+                  "Price",
+                  "A low “starting from” figure, with extras added later on WhatsApp.",
+                  "The package price published openly, with inclusions, exclusions and a budget for on-ground costs listed on every tour page.",
+                ],
+                [
+                  "Itinerary",
+                  "A PDF on WhatsApp, with changes agreed over messages.",
+                  "Your confirmed day-by-day itinerary in your own account, always the latest version.",
+                ],
+                [
+                  "Hotels",
+                  "Hotel names shared informally, sometimes only on arrival.",
+                  "Hotel, room type and check-in/check-out dates listed in your account once confirmed.",
+                ],
+                [
+                  "Driver & cab",
+                  "A driver's number sent on the day you land.",
+                  "Driver name, phone number and vehicle number in your account as soon as they are assigned.",
+                ],
+                [
+                  "Payments",
+                  "Bank transfers, with a receipt if you ask for one.",
+                  "Every payment recorded against your booking, with a downloadable receipt for each.",
+                ],
+                [
+                  `Travel from ${city.name}`,
+                  "Flights folded into one package figure, so you cannot see what they cost.",
+                  "Flights or trains quoted separately at actual fare, so you can see exactly what each part costs.",
+                ],
+              ].map(([label, typical, ours]) => (
+                <div
+                  key={label}
+                  className="grid gap-1.5 px-5 py-3.5 text-[14px] leading-relaxed sm:px-6 md:grid-cols-[1fr_1.3fr_1.3fr] md:gap-4"
+                >
+                  <dt className="font-bold text-foreground">{label}</dt>
+                  <dd className="text-muted-foreground">
+                    <span className="font-semibold md:hidden">Often: </span>
+                    {typical}
+                  </dd>
+                  <dd className="text-foreground">
+                    <span className="font-semibold text-primary md:hidden">Vertex: </span>
+                    {ours}
+                  </dd>
+                </div>
+              ))}
+            </dl>
+          </div>
+        </section>
+
         {/* City-specific FAQs. */}
         <section className="mt-10 rounded-2xl border border-border bg-card p-3 sm:p-6 shadow-soft">
           <h2 className="text-[18px] font-bold">FAQs — Kashmir Trips from {city.name}</h2>

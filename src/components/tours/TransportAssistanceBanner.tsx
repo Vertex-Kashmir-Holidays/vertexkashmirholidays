@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import Link from "next/link";
 import { motion, useReducedMotion } from "framer-motion";
 import { Plane, MapPin, Calendar, Users, CheckCircle2 } from "lucide-react";
 import {
@@ -14,6 +15,7 @@ import { LeadForm, inputBase } from "@/components/leads/LeadForm";
 import { trackFlightTrainQuoteClick } from "@/lib/analytics";
 import { EASE_BRAND as EASE } from "@/lib/motion";
 import { TRANSPORT_FEATURES } from "@/lib/transport/data";
+import { ORIGIN_CITY_LINKS } from "@/lib/originCities";
 
 // Every on-page instance of this banner, for analytics + so sales can tell
 // (via Lead.notes) which page a quote request came from — see
@@ -142,8 +144,26 @@ export function TransportAssistanceBanner({
               Planning your journey to Kashmir?
             </h3>
             <p className="mt-1 text-[14px] leading-snug text-muted-foreground">
-              We can arrange your flight or train tickets from Delhi, Mumbai, Bengaluru, Hyderabad,
-              Kolkata and other cities through our travel partners.
+              We can arrange your flight or train tickets from{" "}
+              {ORIGIN_CITY_LINKS.map((c, i) => (
+                <span key={c.slug}>
+                  {i > 0 && ", "}
+                  {/* Each city name opens its route guide (flights, trains,
+                     best season) — plain text on the city pages themselves,
+                     which already link to each other. */}
+                  {placement === "city-page" ? (
+                    c.name
+                  ) : (
+                    <Link
+                      href={`/tours/kashmir-tour-packages-from/${c.slug}`}
+                      className="font-semibold text-foreground underline decoration-primary/40 underline-offset-2 hover:text-primary"
+                    >
+                      {c.name}
+                    </Link>
+                  )}
+                </span>
+              ))}{" "}
+              and other cities through our travel partners.
             </p>
             <p className="mt-1.5 text-[12px] italic text-muted-foreground/80">
               {placement === "tour-detail"

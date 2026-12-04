@@ -44,7 +44,7 @@ export const ORIGIN_CITIES: OriginCity[] = [
     introParagraph:
       "Mumbai travellers plan Kashmir differently from Delhi ones, and they should. Coming this far, a three-night trip is not worth the journey — the travellers who enjoy it most take six or seven nights and cover Srinagar, Gulmarg, Pahalgam and Sonamarg without rushing any of them. Mumbai is also where we see the most honeymoon bookings, often planned well ahead, which is an advantage: the best boutique properties in Gulmarg and Pahalgam are limited and fill early.",
     whyFromThisCity: [
-      "Make the distance worth it: six or seven nights is the sweet spot from Mumbai. Our Premium and Honeymoon packages are built at that length for exactly this reason.",
+      "Make the distance worth it: six or seven nights is the sweet spot from Mumbai. Our 6-night Premium package is built at that length for exactly this reason.",
       "Plan early, stay better: Mumbai guests tend to book further ahead, which means the better boutique properties in Gulmarg and Pahalgam are still available.",
       "A real change of climate: Mumbai's humidity and Kashmir's dry mountain air are about as different as India gets. Autumn and winter feel especially unfamiliar in the best way.",
       "Snow that most Mumbaikars have never seen: for a lot of our guests from here, Gulmarg in January is the first time they have stood in real snow.",
@@ -55,7 +55,7 @@ export const ORIGIN_CITIES: OriginCity[] = [
       {
         question: "How many nights should we plan from Mumbai?",
         answer:
-          "Six or seven. Coming this far for three or four nights means spending a disproportionate share of your trip travelling. Our Premium package is 6 nights across five places, and the Honeymoon tour is 6 nights at a slower pace. If you only have five, the Family or Group packages work.",
+          "Six or seven if you can. Coming this far for three or four nights means spending a disproportionate share of your trip travelling. Our 6-night Premium package covers Srinagar, Gulmarg, Pahalgam and Sonamarg. If you have five nights, the Honeymoon, Family and Group packages are built at that length.",
       },
       {
         question: "We're planning a honeymoon — when should we book?",
@@ -101,7 +101,7 @@ export const ORIGIN_CITIES: OriginCity[] = [
       {
         question: "Is four or five nights enough for Kashmir from Delhi?",
         answer:
-          "Yes, and from Delhi it is the one place it genuinely works. Five nights covers Srinagar, Gulmarg and Pahalgam at a sensible pace. Four is tight but possible if you drop one destination. Our Budget and Group packages are 5 nights; the Premium and Vaishno Devi tours run to 6.",
+          "Yes, and from Delhi it is the one place it genuinely works. Five nights covers Srinagar, Gulmarg and Pahalgam at a sensible pace. Four is tight but possible if you drop one destination. Most of our packages are 5 nights; the longer Premium and Vaishno Devi tours run to 6.",
       },
       {
         question: "We want to leave Delhi in peak summer — is Kashmir actually cooler?",
@@ -116,7 +116,7 @@ export const ORIGIN_CITIES: OriginCity[] = [
       {
         question: "Is it worth coming from Delhi just for the snow?",
         answer:
-          "Many people do. Gulmarg is reliably under snow from late December through February, the Gondola runs most of the winter, and Delhi is close enough that a short winter break makes sense. Our Gulmarg Snow & Ski package is built for exactly this — three nights, two of them in Gulmarg itself.",
+          "Many people do. Gulmarg is reliably under snow from late December through February, the Gondola runs most of the winter, and Delhi is close enough that a short winter break makes sense. Tell us snow is the point of the trip and we will plan two nights in Gulmarg itself rather than a day trip from Srinagar.",
       },
       {
         question: "What if the weather disrupts our trip?",
@@ -137,7 +137,7 @@ export const ORIGIN_CITIES: OriginCity[] = [
     introParagraph:
       "Bengaluru is one of the longest journeys to Kashmir in the country, and that shapes what a good trip looks like from here. Short itineraries do not make sense; six or seven nights does. The upside is that Bengaluru travellers tend to be comparing carefully rather than booking on impulse, which suits how we work — everything on this site lists what is included and what is not, with real amounts, because a trip this far should not come with surprises at the Pahalgam taxi stand.",
     whyFromThisCity: [
-      "Go long or don't go: six or seven nights is what makes the journey worthwhile. Our Premium package covers five places in six nights without a rushed day.",
+      "Go long or don't go: six or seven nights is what makes the journey worthwhile. Our 6-night Premium package covers Srinagar, Gulmarg, Pahalgam and Sonamarg without a rushed day.",
       "Nothing like home: Bengaluru's mild, even climate makes Kashmir's seasons feel genuinely dramatic — snow in January, chinars in October, tulips in April.",
       "Worth comparing properly: every package here lists its inclusions and exclusions with real figures. Compare ours against any quote you have; the gap is usually in what happens on the ground.",
       "Plan it once, properly: coming this far, you want the ground side handled — transfers, union cabs, hotel taxes. That is what our packages cover.",
@@ -153,7 +153,7 @@ export const ORIGIN_CITIES: OriginCity[] = [
       {
         question: "Which package suits a first trip from Bengaluru?",
         answer:
-          "Our Premium 6-night tour, in most cases. It covers five places with an overnight in each rather than day trips, which means your long journey is not followed by a week of early starts. The Family package is the better fit if you are travelling with children or elderly parents.",
+          "Our Premium 6-night tour, in most cases. It covers four places with an overnight in each rather than day trips, which means your long journey is not followed by a week of early starts. The Family package is the better fit if you are travelling with children or elderly parents.",
       },
       {
         question: "How do I compare your prices against other quotes?",
@@ -232,7 +232,7 @@ export const ORIGIN_CITIES: OriginCity[] = [
       "Autumn is your advantage: the Durga Puja break coincides with Kashmir's chinar season, when the valley is at its most photogenic and far less crowded than summer.",
       "The festival window fills early: if you are travelling around Puja, book well ahead — those weeks are busy with travellers from the east and the better properties go first.",
       "A genuine change of season: Kolkata has no real winter. Kashmir between December and February is as different from home as anywhere in India gets.",
-      "Longer trips work better: six or seven nights makes the journey worth it. Our Premium and Honeymoon packages are built at that length.",
+      "Longer trips work better: six or seven nights makes the journey worth it. Our 6-night Premium package is built at that length.",
     ],
     bestTimeNote:
       "Late September to early November is the window we would recommend first from Kolkata — golden chinars, clear skies, cool but not freezing, and it fits the festival break. December to February is the alternative if you want snow rather than autumn colour.",
@@ -250,7 +250,7 @@ export const ORIGIN_CITIES: OriginCity[] = [
       {
         question: "How many nights should we plan?",
         answer:
-          "Six or seven gives you the valley properly — Srinagar, Gulmarg, Pahalgam and Sonamarg without a rushed day. Five works if you are happy to drop one destination. Our Premium tour is 6 nights across five places, and the Family and Group packages are 5 nights.",
+          "Six or seven gives you the valley properly — Srinagar, Gulmarg, Pahalgam and Sonamarg without a rushed day. Five works if you are happy to drop one destination. Our Premium tour is 6 nights across four places, and the Family and Group packages are 5 nights.",
       },
       {
         question: "Is travel from Kolkata arranged by you?",
@@ -265,6 +265,17 @@ export const ORIGIN_CITIES: OriginCity[] = [
     ],
   },
 ];
+
+/** Slug + name only, in the order the flight/train banner lists them. Kept
+ *  separate from ORIGIN_CITIES so that client component doesn't pull every
+ *  city's copy into the browser bundle. */
+export const ORIGIN_CITY_LINKS = [
+  { slug: "delhi", name: "Delhi" },
+  { slug: "mumbai", name: "Mumbai" },
+  { slug: "bangalore", name: "Bengaluru" },
+  { slug: "hyderabad", name: "Hyderabad" },
+  { slug: "kolkata", name: "Kolkata" },
+] as const;
 
 export function getOriginCityBySlug(slug: string): OriginCity | undefined {
   return ORIGIN_CITIES.find((c) => c.slug === slug);
