@@ -1,5 +1,13 @@
 "use client";
-import { createContext, useCallback, useContext, useRef, useState, type ReactNode } from "react";
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useRef,
+  useState,
+  type ReactNode,
+} from "react";
 import { MeetingModal } from "./MeetingModal";
 
 interface OpenMeeting {
@@ -24,6 +32,11 @@ interface CallContextValue {
 }
 
 const CallContext = createContext<CallContextValue | null>(null);
+
+// A page refresh always drops the live Jitsi connection (the browser tears
+// down the iframe). The open call is remembered per tab so the reloaded page
+// rejoins it automatically, and a beforeunload prompt warns first.
+const STORAGE_KEY = "vk-connect-open-call";
 
 // Owns the single active-call state for the whole admin app so the Jitsi
 // session survives client-side navigation between admin pages — a call
@@ -136,6 +149,44 @@ export function CallProvider({ currentUserId, currentUserName, children }: Props
   const handleAnswered = useCallback(() => {
     clearNoAnswerTimer();
   }, [clearNoAnswerTimer]);
+
+  // After a refresh: rejoin the call this tab was in, if it's still running.
+  useEffect(() => {
+    let saved: OpenMeeting | null = null;
+    try {
+      saved = JSON.parse(sessionStorage.getItem(STORAGE_KEY) ?? "null");
+    } catch {
+      saved = null;
+    }
+    if (!saved?.id) return;
+    const meeting = saved;
+    fetch(`/api/connect/meetings/${meeting.id}/join`, { method: "POST" })
+      .then(async (res) => {
+        if (!res.ok) {
+          sessionStorage.removeItem(STORAGE_KEY);
+          return;
+        }
+        const data = (await res.json()) as { jitsiRoomId: string };
+        setOpenMeeting((current) => current ?? { ...meeting, jitsiRoomId: data.jitsiRoomId });
+      })
+      .catch(() => {});
+  }, []);
+
+  // Remember the open call for this tab, and warn before a refresh/close
+  // would drop it.
+  useEffect(() => {
+    if (!openMeeting) {
+      sessionStorage.removeItem(STORAGE_KEY);
+      return;
+    }
+    sessionStorage.setItem(STORAGE_KEY, JSON.stringify(openMeeting));
+    const warn = (e: BeforeUnloadEvent) => {
+      e.preventDefault();
+      e.returnValue = "";
+    };
+    window.addEventListener("beforeunload", warn);
+    return () => window.removeEventListener("beforeunload", warn);
+  }, [openMeeting]);
 
   return (
     <CallContext.Provider

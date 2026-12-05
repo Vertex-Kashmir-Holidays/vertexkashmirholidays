@@ -7,7 +7,7 @@ import { resolveItineraryAccess } from "@/lib/itinerary/access";
 import { itineraryTitleExists, uniqueItineraryTitle } from "@/lib/itinerary/list";
 import { buildDocumentTitle, duplicateTitleMessage } from "@/lib/itinerary/documentTitle";
 import { convertedBookingAmountUpdate, parseProposedAmount } from "@/lib/bookings/syncBookingAmount";
-import { hotelShiftOps, tripSyncOps } from "@/lib/bookings/syncBookingDates";
+import { hotelShiftOps, itineraryHotelDateOps, tripSyncOps } from "@/lib/bookings/syncBookingDates";
 import { parseTravelDates } from "@/lib/itinerary/leadFactsSync";
 import type { Prisma } from "@prisma/client";
 
@@ -213,6 +213,16 @@ export async function PATCH(req: NextRequest, { params }: Params) {
         ...hotelShiftOps(b.services, b.travelDate, bookingDates.start),
       );
     }
+
+    // Hotel stay dates edited in the itinerary → its booking's hotel services
+    // (after the shift above, so the exact dates win).
+    ops.push(
+      ...(await itineraryHotelDateOps(
+        { leadId: existing.leadId, bookingId: existing.bookingId },
+        existing.data,
+        parsed.data.data,
+      )),
+    );
   }
 
   const [updated] = await prisma.$transaction(ops);

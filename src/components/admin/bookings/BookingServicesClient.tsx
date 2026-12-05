@@ -2012,6 +2012,35 @@ function ServiceRow({
     });
   }
 
+  // Hotel dates after the services lock: saved through hotel-dates (operations,
+  // like confirmation) — nights follow the dates, the amount stays locked.
+  const [lockedDates, setLockedDates] = useState({ checkIn: form.checkIn, checkOut: form.checkOut, nights: form.nights });
+  function saveDatesAfterLock() {
+    if (!serverId || pending || !canEdit) return;
+    if (form.checkIn === lockedDates.checkIn && form.checkOut === lockedDates.checkOut) return;
+    if (form.checkIn && form.checkOut && form.checkOut <= form.checkIn) {
+      toast.error("Check-out must be after check-in.");
+      return;
+    }
+    const dates = { checkIn: form.checkIn || null, checkOut: form.checkOut || null };
+    start(async () => {
+      try {
+        const res = await fetch(`/api/bookings/${bookingId}/services/${serverId}/hotel-dates`, {
+          method: "PATCH",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(dates),
+        });
+        const j = (await res.json().catch(() => ({}))) as { error?: string };
+        if (!res.ok) throw new Error(j.error ?? "Save failed.");
+        setLockedDates({ checkIn: form.checkIn, checkOut: form.checkOut, nights: form.nights });
+        toast.success("Hotel dates updated.");
+      } catch (err) {
+        setForm((p) => ({ ...p, ...lockedDates }));
+        toast.error(err instanceof Error ? err.message : "An error occurred.");
+      }
+    });
+  }
+
   const [confirmPending, startConfirm] = useTransition();
   // A first Confirmed opens the confirm dialog (token payment or a waived
   // token) — a stay confirmed before (paid, or token waived) just switches
@@ -2055,6 +2084,8 @@ function ServiceRow({
   const isHotel = record.kind === "HOTEL";
   const renderField = (f: FieldDef) => {
     const required = (REQUIRED_SERVICE_FIELDS[record.kind] as FieldKey[]).includes(f.key);
+    // Hotel check-in/out stay editable after the lock (saved via hotel-dates).
+    const datesAfterLock = locked && isHotel && !!serverId && (f.key === "checkIn" || f.key === "checkOut");
     // Saved rows always show their gaps; a fresh draft only after a refused lock.
     const missing =
       required &&
@@ -2134,10 +2165,10 @@ function ServiceRow({
               // Totals follow every keystroke; the row itself still saves on blur.
               if (f.key === "amount") onAmountChange(record.id, parseFloat(value) || 0);
             }}
-            onBlur={autoSave}
+            onBlur={locked && datesAfterLock ? saveDatesAfterLock : autoSave}
             min={f.key === "checkOut" ? form.checkIn || undefined : f.key === "vehicles" ? 1 : undefined}
             placeholder={f.key === "vehicles" ? "1" : undefined}
-            disabled={locked || !canEdit}
+            disabled={(locked && !datesAfterLock) || !canEdit || (datesAfterLock && pending)}
             aria-invalid={missing || undefined}
             className={cn(
               inputCls,
