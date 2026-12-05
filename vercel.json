@@ -8,6 +8,10 @@
     {
       "path": "/api/cron/b2b-daily",
       "schedule": "30 3 * * *"
+    },
+    {
+      "path": "/api/cron/review-requests",
+      "schedule": "0 5 * * *"
     }
   ]
 }

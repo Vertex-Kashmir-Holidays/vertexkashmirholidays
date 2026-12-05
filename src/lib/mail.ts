@@ -971,7 +971,12 @@ ${gst ? detailRow(`${gst.label} (included)`, inr(gst.amount)) : ""}
 interface DriverDetailsEmailData {
   guestName: string;
   // One per vehicle — a big group can travel in two.
-  drivers: { driverName: string; driverPhone: string; vehicleName: string; vehicleNumber: string }[];
+  drivers: {
+    driverName: string;
+    driverPhone: string;
+    vehicleName: string;
+    vehicleNumber: string;
+  }[];
   tourTitle?: string | null;
   travelDate?: string | null;
   updated?: boolean; // true when this is an update to previously-sent details
@@ -1043,6 +1048,139 @@ ${driverDetailRows(data)
     preheader: data.drivers
       .map((d) => `${escapeHtml(d.driverName)} · ${escapeHtml(d.vehicleNumber)}`)
       .join(" | "),
+    contentHtml: content,
+  });
+}
+
+// ── Review request ("How was Kashmir?") ─────────────────────────────────────
+// Sent once by the daily review-requests cron, the day after a direct
+// customer's trip ends. The link opens the review form on that trip.
+
+export interface ReviewRequestEmailData {
+  guestName: string;
+  /** Package name, or null for a custom trip. */
+  tourTitle?: string | null;
+  travelDate: string;
+  reviewUrl: string;
+  whatsappNumber?: string | null;
+}
+
+export function reviewRequestText(data: ReviewRequestEmailData): string {
+  const { text: waText } = resolveWhatsApp(data.whatsappNumber);
+  return [
+    `How was Kashmir? — Vertex Kashmir Holidays`,
+    "",
+    `Dear ${data.guestName},`,
+    "",
+    `Thank you for travelling with us${data.tourTitle ? ` on the ${data.tourTitle}` : ""} (${data.travelDate}). We hope Kashmir treated you well.`,
+    "",
+    "Would you take two minutes to share how the trip went? Your review appears on our website as a Verified trip, and it is the most useful thing future travellers can read before they book.",
+    "",
+    `Write your review: ${data.reviewUrl}`,
+    "",
+    "If anything on the trip was not right, please tell us directly as well — we read every message.",
+    `WhatsApp us: ${waText}`,
+  ].join("\n");
+}
+
+export function reviewRequestHtml(data: ReviewRequestEmailData): string {
+  const { href: waHref, text: waText } = resolveWhatsApp(data.whatsappNumber);
+  const trip = data.tourTitle ? ` on the ${escapeHtml(data.tourTitle)}` : "";
+
+  const content = `          <tr>
+           <td class="vk-px" style="padding:28px 28px 8px;font-family:Arial,Helvetica,sans-serif">
+             <h1 style="margin:0 0 10px;color:${BRAND};font-size:20px;font-weight:700">How was Kashmir?</h1>
+             <p style="margin:0 0 12px;color:#444444;font-size:14px;line-height:1.6">Dear ${escapeHtml(data.guestName)}, thank you for travelling with us${trip} (${escapeHtml(data.travelDate)}). We hope Kashmir treated you well.</p>
+             <p style="margin:0;color:#444444;font-size:14px;line-height:1.6">Would you take two minutes to share how the trip went? Your review appears on our website as a <strong>Verified trip</strong>, and it is the most useful thing future travellers can read before they book.</p>
+           </td>
+         </tr>
+         <tr>
+           <td class="vk-px" style="padding:18px 28px 8px;font-family:Arial,Helvetica,sans-serif">
+             <a href="${escapeHtml(data.reviewUrl)}" style="display:inline-block;padding:12px 22px;border-radius:10px;background:${BRAND};color:#ffffff;font-size:14px;font-weight:700;text-decoration:none">Write your review</a>
+           </td>
+         </tr>
+         <tr>
+           <td class="vk-px" style="padding:14px 28px 28px;font-family:Arial,Helvetica,sans-serif">
+             <p style="margin:0 0 14px;color:#444444;font-size:13px;line-height:1.6">If anything on the trip was not right, please tell us directly as well — we read every message.</p>
+             <a href="${waHref}" style="color:${BRAND};font-size:13px;font-weight:700;text-decoration:none">WhatsApp us: ${escapeHtml(waText)}</a>
+           </td>
+         </tr>`;
+
+  return emailShell({
+    title: `How was Kashmir? — Vertex Kashmir Holidays`,
+    preheader: "Two minutes to share your trip — it helps the next traveller.",
+    contentHtml: content,
+  });
+}
+
+// ─── Partner alert: new expense added ───────────────────────────────────────
+
+export interface ExpenseAddedEmailData {
+  partnerName: string;
+  addedBy: string;
+  /** Pre-formatted, e.g. "₹2,500". */
+  amount: string;
+  category: string;
+  date: string;
+  description?: string | null;
+  /** Partner name, or "Business account". */
+  paidBy: string;
+  paymentMethod?: string | null;
+  expensesUrl: string;
+}
+
+function expenseFacts(data: ExpenseAddedEmailData): [string, string][] {
+  const facts: [string, string][] = [
+    ["Amount", data.amount],
+    ["Category", data.category],
+    ["Date", data.date],
+  ];
+  if (data.description) facts.push(["Description", data.description]);
+  facts.push(["Paid by", data.paidBy]);
+  if (data.paymentMethod) facts.push(["Payment method", data.paymentMethod]);
+  facts.push(["Added by", data.addedBy]);
+  return facts;
+}
+
+export function expenseAddedText(data: ExpenseAddedEmailData): string {
+  return [
+    "New Expense Added — Vertex Kashmir Holidays",
+    "",
+    `Hello ${data.partnerName},`,
+    "",
+    `${data.addedBy} added a new business expense.`,
+    "",
+    ...expenseFacts(data).map(([k, v]) => `${k}: ${v}`),
+    "",
+    `Open Expenses: ${data.expensesUrl}`,
+  ].join("\n");
+}
+
+export function expenseAddedHtml(data: ExpenseAddedEmailData): string {
+  const content = `          <tr>
+           <td class="vk-px" style="padding:28px 28px 8px;font-family:Arial,Helvetica,sans-serif">
+             <h1 style="margin:0 0 10px;color:${BRAND};font-size:20px;font-weight:700">New Expense Added</h1>
+             <p style="margin:0;color:#444444;font-size:14px;line-height:1.6">Hello ${escapeHtml(data.partnerName)}, ${escapeHtml(data.addedBy)} added a new business expense.</p>
+           </td>
+         </tr>
+         <tr>
+           <td class="vk-px" style="padding:8px 28px 4px">
+             <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="border-collapse:collapse;border-top:1px solid #eeeeee">
+${expenseFacts(data)
+  .map(([k, v]) => detailRow(k, v))
+  .join("\n")}
+             </table>
+           </td>
+         </tr>
+         <tr>
+           <td class="vk-px" style="padding:18px 28px 28px;font-family:Arial,Helvetica,sans-serif">
+             <a href="${escapeHtml(data.expensesUrl)}" style="display:inline-block;padding:11px 20px;border-radius:10px;background:${BRAND};color:#ffffff;font-size:13px;font-weight:700;text-decoration:none">View Expenses</a>
+           </td>
+         </tr>`;
+
+  return emailShell({
+    title: "New expense added",
+    preheader: `${escapeHtml(data.amount)} · ${escapeHtml(data.category)} · added by ${escapeHtml(data.addedBy)}`,
     contentHtml: content,
   });
 }
@@ -2126,7 +2264,8 @@ ${OFFER_LETTER_DOCUMENTS.map((d) => `               <li style="margin:0 0 6px">$
     title: offerLetterEmailSubject(data),
     preheader: `Your offer for ${escapeHtml(data.designation)} — letter attached`,
     contentHtml: content,
-    footerNote: "Vertex Kashmir Holidays · Gulmarg, Jammu &amp; Kashmir · Private &amp; confidential",
+    footerNote:
+      "Vertex Kashmir Holidays · Gulmarg, Jammu &amp; Kashmir · Private &amp; confidential",
   });
 }
 
@@ -2148,7 +2287,13 @@ export interface HotelPaymentEmailData {
   mealPlan: string | null;
   bookingRef: string;
   /** This payment, or null when confirming without one (token waived). */
-  payment: { stage: "Token" | "Partial" | "Full"; amount: number; method: string; paidBy: string; date: string } | null;
+  payment: {
+    stage: "Token" | "Partial" | "Full";
+    amount: number;
+    method: string;
+    paidBy: string;
+    date: string;
+  } | null;
   /** The stay's total owed to the hotel and what's paid so far (this payment
    *  included). Null when the stay has no amount set. */
   account: { total: number; paid: number; balance: number } | null;
@@ -2187,7 +2332,10 @@ function hotelPaymentRows(d: HotelPaymentEmailData): [string, string][] {
   // Cancelled: only what was already paid to the hotel (to settle/adjust).
   if (d.cancelReason) {
     return d.account && d.account.paid > 0
-      ? [["Booking Amount", inr(d.account.total)], ["Amount Paid to Hotel", inr(d.account.paid)]]
+      ? [
+          ["Booking Amount", inr(d.account.total)],
+          ["Amount Paid to Hotel", inr(d.account.paid)],
+        ]
       : [];
   }
   const rows: [string, string][] = d.payment
@@ -2237,7 +2385,9 @@ export function hotelPaymentEmailText(d: HotelPaymentEmailData): string {
       ? ["Payment Details", ...hotelPaymentRows(d).map(([k, v]) => `${k}: ${v}`)]
       : []),
     "",
-    ...(d.cancelReason ? ["We regret the inconvenience and look forward to working with you again.", ""] : []),
+    ...(d.cancelReason
+      ? ["We regret the inconvenience and look forward to working with you again.", ""]
+      : []),
     "With Regards,",
     d.senderName,
     d.companyName,

@@ -131,6 +131,8 @@ export interface TestimonialData {
   avatar: string | null;
   quote: string;
   rating: number;
+  /** "Verified trip · Mumbai · Jan 2027" — only on reviews tied to a finished booking. */
+  verifiedLabel?: string | null;
 }
 
 export interface BlogCardData {

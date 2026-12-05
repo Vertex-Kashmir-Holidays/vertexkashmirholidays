@@ -3,6 +3,7 @@
 import { SafeImage } from "@/components/ui/atoms/SafeImage";
 import { ArrowRight, ChevronLeft, ChevronRight, Star } from "lucide-react";
 import { renderAccents } from "@/lib/accents";
+import { VerifiedTripBadge } from "@/components/reviews/VerifiedTripBadge";
 import type { SectionHeading, TestimonialData } from "@/types/home";
 
 interface TestimonialsSectionProps {
@@ -106,6 +107,7 @@ export function TestimonialsSection({ heading, testimonials }: TestimonialsSecti
               <div>
                 <p className="text-sm font-bold text-foreground">{t.name}</p>
                 {t.location && <p className="text-[12px] text-muted-foreground">{t.location}</p>}
+                <VerifiedTripBadge label={t.verifiedLabel ?? null} />
               </div>
               <span className="ml-auto flex gap-0.5 text-amber-300">
                 {Array.from({ length: Math.max(1, Math.min(5, t.rating)) }).map((_, s) => (

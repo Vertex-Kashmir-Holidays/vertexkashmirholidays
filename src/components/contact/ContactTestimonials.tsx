@@ -4,6 +4,7 @@
 import type { ContactSectionHeading, ContactTestimonialData } from "@/types/contact";
 import { AnimatePresence, motion } from "framer-motion";
 import { Star } from "lucide-react";
+import { VerifiedTripBadge } from "@/components/reviews/VerifiedTripBadge";
 import Image from "next/image";
 import { useEffect, useState } from "react";
 
@@ -64,6 +65,7 @@ export function ContactTestimonials({ heading, testimonials }: ContactTestimonia
               <p className="mt-2 text-[14px] leading-relaxed text-foreground/75">{t.quote}</p>
               <p className="mt-3 text-[14px] font-bold">{t.name}</p>
               {t.location && <p className="text-[12px] text-muted-foreground">{t.location}</p>}
+              <VerifiedTripBadge label={t.verifiedLabel ?? null} />
             </div>
           </motion.div>
         </AnimatePresence>

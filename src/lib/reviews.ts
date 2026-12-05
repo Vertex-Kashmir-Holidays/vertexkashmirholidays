@@ -1,9 +1,71 @@
+import type { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { invalidateTour } from "@/lib/cache";
+import { customerBookingWhere } from "@/lib/account/bookingScope";
 
-// A customer may only review a tour they actually travelled on. These are the
+// A customer may only review a trip they actually travelled on. These are the
 // booking statuses that count as a completed/eligible purchase.
 export const REVIEWABLE_BOOKING_STATUSES = ["CONFIRMED", "PAID"] as const;
+
+// ── Verified trip reviews ────────────────────────────────────────────────────
+// A review linked to a finished booking is shown publicly as "Verified trip ·
+// {city} · {month}". Any trip counts — package tour or custom — but only
+// DIRECT customers: a B2B booking sits under the agency's account (userId =
+// agent), and we never contact or collect reviews from an agency's guests.
+
+/** Bookings whose trip has ended (last day, or start day when no end is set). */
+export function tripEndedWhere(before: Date): Prisma.BookingWhereInput {
+  return {
+    OR: [{ travelEndDate: { lt: before } }, { travelEndDate: null, travelDate: { lt: before } }],
+  };
+}
+
+/** Excludes bookings converted from a B2B agent request. */
+export const NOT_B2B_BOOKING: Prisma.BookingWhereInput = {
+  leads: { none: { b2bAgentId: { not: null } } },
+};
+
+/** Finished direct bookings of this customer that don't have a review yet. */
+export function reviewableBookingWhere(
+  userId: string,
+  email?: string | null,
+  now = new Date(),
+): Prisma.BookingWhereInput {
+  return {
+    AND: [
+      customerBookingWhere(userId, email),
+      { status: { in: [...REVIEWABLE_BOOKING_STATUSES] }, review: null },
+      tripEndedWhere(now),
+      NOT_B2B_BOOKING,
+    ],
+  };
+}
+
+/** Prisma select for the booking fields the verified label needs. */
+export const VERIFIED_BOOKING_SELECT = {
+  select: {
+    travelDate: true,
+    leads: {
+      where: { fromCity: { not: null } },
+      select: { fromCity: true },
+      take: 1,
+    },
+  },
+} as const;
+
+type VerifiedBooking = { travelDate: Date; leads: { fromCity: string | null }[] } | null;
+
+/** "Verified trip · Mumbai · Jan 2027" — city is left out when the lead had none. */
+export function verifiedTripLabel(booking: VerifiedBooking): string | null {
+  if (!booking) return null;
+  const city = booking.leads[0]?.fromCity?.trim();
+  const month = booking.travelDate.toLocaleDateString("en-IN", {
+    month: "short",
+    year: "numeric",
+    timeZone: "Asia/Kolkata",
+  });
+  return ["Verified trip", city, month].filter(Boolean).join(" · ");
+}
 
 /**
  * Recompute and persist a tour's denormalised `rating` (1-decimal average) and
@@ -43,6 +105,8 @@ export type ReviewDisplay = {
   avatar: string | null;
   quote: string;
   rating: number;
+  /** "Verified trip · Mumbai · Jan 2027", or null for reviews not tied to a booking. */
+  verifiedLabel: string | null;
 };
 
 export async function getDisplayReviews(limit = 12): Promise<ReviewDisplay[]> {
@@ -58,6 +122,7 @@ export async function getDisplayReviews(limit = 12): Promise<ReviewDisplay[]> {
       body: true,
       tour: { select: { title: true } },
       user: { select: { image: true } },
+      booking: VERIFIED_BOOKING_SELECT,
     },
   });
 
@@ -68,6 +133,7 @@ export async function getDisplayReviews(limit = 12): Promise<ReviewDisplay[]> {
     avatar: r.avatar ?? r.user?.image ?? null,
     quote: r.body,
     rating: r.rating,
+    verifiedLabel: verifiedTripLabel(r.booking),
   }));
 }
 
@@ -86,6 +152,7 @@ export type ReviewListItem = {
   createdAt: Date;
   tourTitle: string | null;
   tourSlug: string | null;
+  verifiedLabel: string | null;
 };
 
 export async function getApprovedReviewsPage(opts: {
@@ -113,6 +180,7 @@ export async function getApprovedReviewsPage(opts: {
         createdAt: true,
         tour: { select: { title: true, slug: true } },
         user: { select: { image: true } },
+        booking: VERIFIED_BOOKING_SELECT,
       },
     }),
     prisma.review.count({ where }),
@@ -128,6 +196,7 @@ export async function getApprovedReviewsPage(opts: {
       createdAt: r.createdAt,
       tourTitle: r.tour?.title ?? null,
       tourSlug: r.tour?.slug ?? null,
+      verifiedLabel: verifiedTripLabel(r.booking),
     })),
     total,
   };

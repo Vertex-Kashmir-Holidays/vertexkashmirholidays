@@ -84,8 +84,8 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
 
   const meta = TOUR_CATEGORY_META[category];
   return buildMetadata({
-    // ≤34 chars, so the " | Vertex Kashmir Holidays" suffix survives the 60-char cap.
-    title: `Kashmir ${meta.pageTitle}`,
+    // Default is ≤34 chars, so the " | Vertex Kashmir Holidays" suffix survives the 60-char cap.
+    title: meta.metaTitle ?? `Kashmir ${meta.pageTitle}`,
     description: meta.metaDescription,
     canonical: `${SITE_URL}/tours/category/${meta.slug}`,
   });

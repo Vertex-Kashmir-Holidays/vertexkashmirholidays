@@ -784,6 +784,9 @@ model Booking {
   vehicleName        String?
   // Stamped the first time drivers are saved (preserved on later edits).
   driverAddedAt      DateTime?
+  // Stamped when the "How was Kashmir?" review email went out (daily cron,
+  // the day after the trip ends) — so it is sent at most once per booking.
+  reviewAskedAt      DateTime?
   // Soft-delete marker. Non-null = hidden from all listings/reports but the row
   // (and its payments/services) is retained. Permanent delete removes the row.
   deletedAt          DateTime?
@@ -816,6 +819,7 @@ model Booking {
   itinerary          Itinerary?
   offlineConversions OfflineConversion[]
   commission         BookingCommission?
+  review             Review?
 
   @@index([status])
   @@index([tourId])
@@ -1475,8 +1479,13 @@ model AuditLog {
 
 model Review {
   id        String   @id @default(cuid())
-  tourId    String
+  // Null for a review of a custom (non-package) trip — see bookingId.
+  tourId    String?
   userId    String?
+  // Set only when the review was written for a finished direct-customer
+  // booking: that link is what makes it a "Verified trip" review publicly
+  // (city + travel month come from the booking). One review per booking.
+  bookingId String?  @unique
   name      String
   avatar    String? // reviewer picture; admin-set per review, overrides the user's profile image
   rating    Int
@@ -1484,8 +1493,9 @@ model Review {
   approved  Boolean  @default(false)
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
-  tour      Tour     @relation(fields: [tourId], references: [id], onDelete: Cascade)
+  tour      Tour?    @relation(fields: [tourId], references: [id], onDelete: Cascade)
   user      User?    @relation(fields: [userId], references: [id])
+  booking   Booking? @relation(fields: [bookingId], references: [id], onDelete: SetNull)
 
   // A signed-in customer may review a given tour only once. Guest reviews have a
   // null userId; Postgres treats NULLs as distinct, so this never blocks them.

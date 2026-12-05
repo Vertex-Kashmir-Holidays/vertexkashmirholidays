@@ -204,7 +204,7 @@ export const ORIGIN_CITIES: OriginCity[] = [
       {
         question: "Is this suitable for elderly parents and young children together?",
         answer:
-          "The Family and Vaishno Devi packages are built for mixed-age groups. Daily driving stays short because you sleep in the resort towns, and the Vaishno Devi darshan can be done by helicopter or pony rather than on foot. Tell us ages and mobility and we will advise honestly.",
+          "Both the Family and Vaishno Devi packages work for mixed-age groups. The Family tour keeps daily driving short by staying overnight in Gulmarg and Pahalgam. The Vaishno Devi tour has one long drive, from Katra into the valley, and the darshan can be done by helicopter rather than on foot. Tell us ages and mobility and we will advise honestly.",
       },
       {
         question: "What ground costs should we budget beyond the package?",

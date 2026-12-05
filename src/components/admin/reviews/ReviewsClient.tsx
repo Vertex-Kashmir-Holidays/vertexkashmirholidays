@@ -19,6 +19,7 @@ import { GalleryPicker } from "@/components/admin/pages/GalleryPicker";
 import { usePagination } from "@/components/admin/ui/usePagination";
 import { TablePagination } from "@/components/admin/ui/TablePagination";
 import { cn } from "@/lib/utils";
+import { VerifiedTripBadge } from "@/components/reviews/VerifiedTripBadge";
 
 interface Review {
   id: string;
@@ -28,8 +29,11 @@ interface Review {
   body: string;
   approved: boolean;
   createdAt: Date | string;
-  tour: { title: string; slug: string };
+  // Null for a custom-trip review (no package tour).
+  tour: { title: string; slug: string } | null;
   user: { image: string | null } | null;
+  /** "Verified trip · Mumbai · Jan 2027" when written for a finished booking. */
+  verifiedLabel: string | null;
 }
 
 interface TourOption {
@@ -117,7 +121,7 @@ export function ReviewsClient({
     const matchesSearch =
       search === "" ||
       r.name.toLowerCase().includes(search.toLowerCase()) ||
-      r.tour.title.toLowerCase().includes(search.toLowerCase()) ||
+      (r.tour?.title ?? "").toLowerCase().includes(search.toLowerCase()) ||
       r.body.toLowerCase().includes(search.toLowerCase());
     return matchesFilter && matchesSearch;
   });
@@ -367,7 +371,10 @@ export function ReviewsClient({
                       })()}
                       <div>
                         <p className="font-semibold text-foreground text-sm">{review.name}</p>
-                        <p className="text-[12px] text-muted-foreground">{review.tour.title}</p>
+                        <p className="text-[12px] text-muted-foreground">
+                          {review.tour?.title ?? "Custom trip"}
+                        </p>
+                        <VerifiedTripBadge label={review.verifiedLabel} />
                       </div>
                       <div className="flex items-center gap-0.5 ml-auto">
                         {Array.from({ length: 5 }).map((_, i) => (

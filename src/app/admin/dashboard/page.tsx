@@ -337,7 +337,7 @@ export default async function AdminDashboard() {
                           ))}
                         </span>
                       </div>
-                      <p className="truncate text-[12px] text-muted-foreground">{r.tour.title}</p>
+                      <p className="truncate text-[12px] text-muted-foreground">{r.tour?.title ?? "Custom trip"}</p>
                       <p className="mt-0.5 line-clamp-2 text-xs text-muted-foreground">{r.body}</p>
                     </li>
                   ))}

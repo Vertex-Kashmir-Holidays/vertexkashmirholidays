@@ -1,3 +1,6 @@
+// Sonamarg / Tangmarg union vehicles are deliberately NOT mentioned as "on
+// request" anywhere in the itineraries: agents read that next to a price as
+// "included". They appear only in EXCLUSIONS (2026-12-04).
 // Written package content that goes with the B2B rate card — day-wise
 // itineraries, inclusions / exclusions, good-to-know points and the 5 Star
 // "on request" note. Same wording as the Winter B2B rate-card artifacts, so
@@ -20,14 +23,14 @@ const ARRIVAL: ItineraryDay = {
 };
 const GULMARG_DAY: ItineraryDay = {
   title: "Srinagar → Gulmarg → Srinagar",
-  body: "Day excursion to Gulmarg (52 km, 1.5 hr). Drung waterfall and the Tangmarg → Gulmarg chained SUV (weather-dependent, esp. Jan – Feb) on request. Gulmarg Gondola Phase 1 & 2 with the Activities option (Phase 2 weather permitting). Return to Srinagar.",
-  highlights: ["Drung waterfall", "Gulmarg snow slopes", "Gondola Phase 1 & 2"],
+  body: "Day excursion to Gulmarg (52 km, 1.5 hr). Gulmarg Gondola Phase 1 & 2 with the Activities option (Phase 2 weather permitting). Return to Srinagar.",
+  highlights: ["Gulmarg snow slopes", "Gondola Phase 1 & 2"],
   overnight: "Srinagar",
 };
 const SONAMARG_DAY: ItineraryDay = {
   title: "Srinagar → Sonamarg → Srinagar",
-  body: "Day excursion to Sonamarg (80 km, 2.5 hr) along the Sindh river. Thajiwas Glacier / Zero Point by Sonamarg union vehicle on request, subject to road opening. Return to Srinagar in the evening.",
-  highlights: ["Sindh valley", "Thajiwas Glacier", "Zero Point"],
+  body: "Day excursion to Sonamarg (80 km, 2.5 hr) along the Sindh river, subject to road opening. Return to Srinagar in the evening.",
+  highlights: ["Sindh valley", "Sonamarg meadows"],
   overnight: "Srinagar",
 };
 const PAHALGAM_STAY: ItineraryDay = {
@@ -66,8 +69,8 @@ const ROUTE_SR2_PH1_GM1: ItineraryDay[] = [
   PAHALGAM_STAY,
   {
     title: "Pahalgam → Gulmarg",
-    body: "Check out and drive to Gulmarg via Srinagar (145 km, 4.5 hr). Drung waterfall and the Tangmarg → Gulmarg chained SUV (weather-dependent, esp. Jan – Feb) on request. Check in and evening in the snow meadows.",
-    highlights: ["Drung waterfall", "Gulmarg snow meadows"],
+    body: "Check out and drive to Gulmarg via Srinagar (145 km, 4.5 hr). Check in and evening in the snow meadows.",
+    highlights: ["Gulmarg snow meadows"],
     overnight: "Gulmarg",
   },
   {
@@ -91,8 +94,8 @@ const ROUTE_SR3_GM1: ItineraryDay[] = [
   },
   {
     title: "Srinagar → Gulmarg",
-    body: "Drive to Gulmarg (52 km, 1.5 hr) via the Drung waterfall. Tangmarg → Gulmarg chained SUV (weather-dependent, esp. Jan – Feb) on request. Check in and evening in the snow meadows.",
-    highlights: ["Drung waterfall", "Gulmarg snow meadows"],
+    body: "Drive to Gulmarg (52 km, 1.5 hr). Check in and evening in the snow meadows.",
+    highlights: ["Gulmarg snow meadows"],
     overnight: "Gulmarg",
   },
   {
@@ -167,13 +170,13 @@ export const EXCLUSIONS = [
   "Entry / camera fees and any activity not listed under inclusions.",
   "Personal expenses, tips, and room heaters if charged by the hotel.",
   "Activities in the Base Package (choose Base + Activities to include them).",
-  "Sonamarg union cab and Tangmarg → Gulmarg chained SUV (incl. Drung) — available on customer request; Pahalgam ABC union cab not in Base / Base + Activities.",
+  "Sonamarg union cab and Tangmarg → Gulmarg union / chained vehicle — not included in any package option.",
+  "Pahalgam union cab — included only in Base + Activities + Union Cab.",
 ];
 
 export const GOOD_TO_KNOW = [
   "Hotels are subject to availability; a hotel of the same category is given if one is full.",
   "Gondola Phase 2 and the Sonamarg road depend on weather and snow.",
-  "Tangmarg → Gulmarg chained vehicle depends on the weather on the day, especially in January – February; arranged on customer request.",
   "Family room available on request for groups with children.",
   "Pickup & drop from Jammu (Katra / Tawi) to Jammu (Katra / Tawi) also available on request.",
 ];

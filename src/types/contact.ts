@@ -72,6 +72,7 @@ export interface ContactTestimonialData {
   avatar: string | null;
   quote: string;
   rating: number;
+  verifiedLabel?: string | null;
 }
 
 export interface ContactSocialLink {

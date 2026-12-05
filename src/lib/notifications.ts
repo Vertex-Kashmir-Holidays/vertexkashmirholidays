@@ -11,6 +11,8 @@ import {
   leadAssignedText,
   leadUnassignedHtml,
   leadUnassignedText,
+  expenseAddedHtml,
+  expenseAddedText,
   type LeadAssignmentData,
 } from "@/lib/mail";
 
@@ -270,4 +272,81 @@ export async function notifyRateCardExpired(card: { id: string; name: string; en
     body: `${card.name} ended on ${ended} — agents no longer see package rates. Review and publish the next rates.`,
     link: `/admin/rate-cards/${card.id}`,
   });
+}
+
+/**
+ * Both business partners (Users with partnerSharePct) get a bell notification,
+ * push and email whenever a new expense is added on the Expenses page — so
+ * each partner sees what the other spent. Never throws.
+ */
+export async function notifyExpenseAdded(expenseId: string): Promise<void> {
+  try {
+    const [expense, partners] = await Promise.all([
+      prisma.expense.findUnique({
+        where: { id: expenseId },
+        select: {
+          date: true,
+          amount: true,
+          description: true,
+          paymentMethod: true,
+          category: { select: { name: true } },
+          paidBy: { select: { name: true, email: true } },
+          createdBy: { select: { name: true, email: true } },
+        },
+      }),
+      prisma.user.findMany({
+        where: { partnerSharePct: { not: null }, deletedAt: null },
+        select: { id: true, name: true, email: true },
+      }),
+    ]);
+    if (!expense || partners.length === 0) return;
+
+    const amount = new Intl.NumberFormat("en-IN", {
+      style: "currency",
+      currency: "INR",
+      maximumFractionDigits: 0,
+    }).format(expense.amount);
+    const date = expense.date.toLocaleDateString("en-IN", {
+      day: "numeric",
+      month: "short",
+      year: "numeric",
+      timeZone: "Asia/Kolkata",
+    });
+    const addedBy = expense.createdBy.name ?? expense.createdBy.email;
+    const paidBy = expense.paidBy ? (expense.paidBy.name ?? expense.paidBy.email) : "Business account";
+
+    const title = "New expense added";
+    const body = [amount, expense.category.name, expense.description, `Paid by ${paidBy}`, `Added by ${addedBy}`]
+      .filter(Boolean)
+      .join(" · ");
+    const link = "/admin/expenses";
+    await prisma.notification.createMany({
+      data: partners.map((p) => ({ userId: p.id, type: "EXPENSE_NEW", title, body, link })),
+    });
+    await sendPushToUsers(partners.map((p) => p.id), { title, body, link });
+
+    await Promise.allSettled(
+      partners.map((p) => {
+        const data = {
+          partnerName: p.name ?? p.email,
+          addedBy,
+          amount,
+          category: expense.category.name,
+          date,
+          description: expense.description,
+          paidBy,
+          paymentMethod: expense.paymentMethod,
+          expensesUrl: `${siteUrl()}${link}`,
+        };
+        return sendMail({
+          to: p.email,
+          subject: `New expense: ${amount} · ${expense.category.name} — Vertex Kashmir Holidays`,
+          html: expenseAddedHtml(data),
+          text: expenseAddedText(data),
+        }).catch((err) => console.error("[notifications] expense email failed", err));
+      }),
+    );
+  } catch (err) {
+    console.error("[notifications] notifyExpenseAdded failed", err);
+  }
 }
