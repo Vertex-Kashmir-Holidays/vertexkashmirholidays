@@ -8,7 +8,7 @@ import type { Prisma } from "@prisma/client";
 import { resolveB2bItineraryAccess } from "@/lib/itinerary/access";
 import { convertedBookingAmountUpdate, parseProposedAmount } from "@/lib/bookings/syncBookingAmount";
 import { leadFactsFromItinerary } from "@/lib/itinerary/leadFactsSync";
-import { tripSyncOps } from "@/lib/bookings/syncBookingDates";
+import { itineraryHotelDateOps, tripSyncOps } from "@/lib/bookings/syncBookingDates";
 
 export const dynamic = "force-dynamic";
 
@@ -177,6 +177,9 @@ export async function PATCH(req: NextRequest, { params }: Params) {
           ...(f.phone !== undefined ? { phone: f.phone } : {}),
           ...(f.adults !== undefined ? { adults: f.adults, children: f.children ?? null } : {}),
         })),
+        // Hotel stay dates → the booking's hotel services (after tripSyncOps'
+        // shift, so the exact dates win).
+        ...(await itineraryHotelDateOps({ leadId: existing.lead.id }, existing.data, parsed.data.data)),
       );
     }
 

@@ -1,6 +1,9 @@
 import type { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { leadFactsItineraryOps } from "@/lib/itinerary/leadFactsSync";
+import { stayDateToDate } from "@/lib/itinerary/travelDates";
+import { itineraryDataSchema, type ItineraryData } from "@/types/itinerary";
+import { hasUnpublishedChanges } from "@/lib/itinerary/publish";
 
 // Trip facts kept in sync between itinerary ⇄ lead ⇄ booking: name, phone,
 // travel dates and travellers. Proposals are a one-time convert and stay out.
@@ -232,4 +235,199 @@ export async function bookingToLeadOps(
     );
   }
   return ops;
+}
+
+/**
+ * Itinerary → booking hotel services: a stay whose check-in/out changed in the
+ * itinerary moves its booking service to the same dates (nights follow). Works
+ * after the services lock too — stay dates are operations, not the invoice
+ * (same rule as the services page's hotel-dates route).
+ *
+ * A stay is matched to the service that had its old dates, else to the only
+ * hotel service at that location; with no single match it is left alone.
+ * Push these ops AFTER tripSyncOps/hotelShiftOps so the exact dates win.
+ */
+export async function itineraryHotelDateOps(
+  link: { leadId?: string | null; bookingId?: string | null },
+  oldData: unknown,
+  newData: ItineraryData,
+): Promise<Prisma.PrismaPromise<unknown>[]> {
+  const oldHotels = new Map(
+    ((oldData as Partial<ItineraryData> | null)?.hotels ?? []).map((h) => [h.id, h]),
+  );
+  const changed = newData.hotels.filter((h) => {
+    const o = oldHotels.get(h.id);
+    return o && (o.checkIn !== h.checkIn || o.checkOut !== h.checkOut);
+  });
+  if (changed.length === 0) return [];
+
+  let bookingId = link.bookingId ?? null;
+  if (!bookingId && link.leadId) {
+    const lead = await prisma.lead.findUnique({
+      where: { id: link.leadId },
+      select: { status: true, booking: { select: { id: true } } },
+    });
+    bookingId = lead?.status === "CONVERTED" ? (lead.booking?.id ?? null) : null;
+  }
+  if (!bookingId) return [];
+
+  const services = await prisma.bookingService.findMany({
+    where: { bookingId, kind: "HOTEL", booking: { deletedAt: null } },
+    select: { id: true, location: true, checkIn: true, checkOut: true },
+    orderBy: { sortOrder: "asc" },
+  });
+  const used = new Set<string>();
+  const place = (s: string | null | undefined) => (s ?? "").trim().toLowerCase();
+  const ops: Prisma.PrismaPromise<unknown>[] = [];
+
+  for (const h of changed) {
+    const o = oldHotels.get(h.id)!;
+    const checkIn = stayDateToDate(h.checkIn);
+    const checkOut = stayDateToDate(h.checkOut);
+    if (!checkIn && !checkOut) continue; // cleared / free text — keep the booking's dates
+    if (checkIn && checkOut && checkOut <= checkIn) continue;
+
+    const free = services.filter((s) => !used.has(s.id));
+    const atPlace = (list: typeof free) =>
+      list.filter((s) => place(s.location) === place(h.destination));
+    const oldIn = stayDateToDate(o.checkIn);
+    const oldOut = stayDateToDate(o.checkOut);
+    let hits =
+      oldIn || oldOut
+        ? free.filter((s) => sameDay(s.checkIn, oldIn) && sameDay(s.checkOut, oldOut))
+        : [];
+    if (hits.length > 1) hits = atPlace(hits);
+    if (hits.length !== 1) hits = atPlace(free);
+    if (hits.length !== 1) continue;
+
+    const target = hits[0];
+    used.add(target.id);
+    if (sameDay(target.checkIn, checkIn) && sameDay(target.checkOut, checkOut)) continue;
+    ops.push(
+      prisma.bookingService.update({
+        where: { id: target.id },
+        data: {
+          checkIn,
+          checkOut,
+          ...(checkIn && checkOut
+            ? { nights: Math.round((checkOut.getTime() - checkIn.getTime()) / DAY_MS) }
+            : {}),
+        },
+      }),
+    );
+  }
+  return ops;
+}
+
+const itinerarySyncSelect = {
+  id: true,
+  title: true,
+  data: true,
+  publishedData: true,
+  publishedAt: true,
+  updatedAt: true,
+} satisfies Prisma.ItinerarySelect;
+
+/**
+ * Booking hotel service → itinerary: the reverse of itineraryHotelDateOps.
+ * When a hotel service's check-in/out changes, the matching stay in the
+ * booking's itinerary (the lead's, or a direct booking's own) takes the same
+ * dates and nights — even if the itinerary is locked, like bookingToLeadOps.
+ * Matched by the service's old dates, else the only stay at its location;
+ * with no single match the itinerary is left alone. Saves a history entry.
+ *
+ * Auto-republish: a published itinerary's client copy gets the same new dates
+ * — only this stay, so unpublished staff edits don't leak out with it. If the
+ * copy was current it stays current; otherwise the editor still shows the
+ * other unpublished changes.
+ */
+export async function serviceDatesToItineraryOps(
+  bookingId: string,
+  before: { checkIn: Date | null; checkOut: Date | null; location: string | null },
+  after: { checkIn: Date | null; checkOut: Date | null },
+  actor: { id: string; name: string },
+): Promise<Prisma.PrismaPromise<unknown>[]> {
+  if (sameDay(before.checkIn, after.checkIn) && sameDay(before.checkOut, after.checkOut)) return [];
+  if (!after.checkIn && !after.checkOut) return [];
+
+  const booking = await prisma.booking.findUnique({
+    where: { id: bookingId },
+    select: {
+      itinerary: { select: itinerarySyncSelect },
+      leads: { take: 1, select: { itinerary: { select: itinerarySyncSelect } } },
+    },
+  });
+  const itin = booking?.leads[0]?.itinerary ?? booking?.itinerary;
+  if (!itin) return [];
+  const parsed = itineraryDataSchema.safeParse(itin.data);
+  if (!parsed.success) return [];
+  const data = parsed.data;
+
+  const place = (v: string | null | undefined) => (v ?? "").trim().toLowerCase();
+  const atPlace = (list: typeof data.hotels) =>
+    list.filter((h) => place(h.destination) === place(before.location));
+  let hits =
+    before.checkIn || before.checkOut
+      ? data.hotels.filter(
+          (h) =>
+            sameDay(stayDateToDate(h.checkIn), before.checkIn) &&
+            sameDay(stayDateToDate(h.checkOut), before.checkOut),
+        )
+      : [];
+  if (hits.length > 1) hits = atPlace(hits);
+  if (hits.length !== 1) hits = atPlace(data.hotels);
+  if (hits.length !== 1) return [];
+
+  const iso = (d: Date | null) => (d ? d.toISOString().slice(0, 10) : "");
+  const stayId = hits[0].id;
+  const withDates = (d: ItineraryData): ItineraryData => ({
+    ...d,
+    hotels: d.hotels.map((h) =>
+      h.id !== stayId
+        ? h
+        : {
+            ...h,
+            checkIn: iso(after.checkIn),
+            checkOut: iso(after.checkOut),
+            ...(after.checkIn && after.checkOut
+              ? {
+                  nights: String(
+                    Math.round((after.checkOut.getTime() - after.checkIn.getTime()) / DAY_MS),
+                  ),
+                }
+              : {}),
+          },
+    ),
+  });
+  const next = withDates(data);
+  if (JSON.stringify(next.hotels) === JSON.stringify(data.hotels)) return [];
+
+  const published = itin.publishedAt ? itineraryDataSchema.safeParse(itin.publishedData) : null;
+  const wasCurrent = !!itin.publishedAt && !hasUnpublishedChanges(itin.updatedAt, itin.publishedAt);
+  const now = new Date();
+  const republish: Prisma.ItineraryUncheckedUpdateInput =
+    published?.success && published.data.hotels.some((h) => h.id === stayId)
+      ? {
+          publishedData: withDates(published.data) as unknown as Prisma.InputJsonValue,
+          // Same instant for both, or @updatedAt would make it read as stale.
+          ...(wasCurrent ? { publishedAt: now, updatedAt: now } : {}),
+        }
+      : {};
+
+  const json = next as unknown as Prisma.InputJsonValue;
+  return [
+    prisma.itinerary.update({
+      where: { id: itin.id },
+      data: { data: json, lastEditedById: actor.id, ...republish },
+    }),
+    prisma.itineraryHistory.create({
+      data: {
+        itineraryId: itin.id,
+        title: itin.title,
+        data: json,
+        editedById: actor.id,
+        editedByName: actor.name,
+      },
+    }),
+  ];
 }

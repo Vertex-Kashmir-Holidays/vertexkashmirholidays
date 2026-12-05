@@ -6,6 +6,7 @@ import { round2 } from "@/lib/bookings/finance";
 import { syncBookingCommission } from "@/lib/bookings/commissionSync";
 import { bookingWhereForUser } from "@/lib/bookings/scope";
 import { hotelLinkData } from "@/lib/bookings/hotelLink";
+import { serviceDatesToItineraryOps } from "@/lib/bookings/syncBookingDates";
 import type { Role } from "@/lib/rbac";
 
 export const dynamic = "force-dynamic";
@@ -25,7 +26,17 @@ export async function PATCH(req: NextRequest, { params }: Params) {
       id: true,
       amount: true,
       servicesLocked: true,
-      services: { select: { id: true, amount: true, kind: true, hotelConfirmation: true } },
+      services: {
+        select: {
+          id: true,
+          amount: true,
+          kind: true,
+          hotelConfirmation: true,
+          location: true,
+          checkIn: true,
+          checkOut: true,
+        },
+      },
     },
   });
   if (!booking) return NextResponse.json({ error: "Booking not found" }, { status: 404 });
@@ -75,26 +86,43 @@ export async function PATCH(req: NextRequest, { params }: Params) {
       : { data: {} };
   if ("error" in link) return NextResponse.json({ error: link.error }, { status: 422 });
 
-  const updated = await prisma.bookingService.update({
-    where: { id: serviceId },
-    data: {
-      ...(d.kind !== undefined ? { kind: d.kind } : {}),
-      ...(d.name !== undefined ? { name: d.name } : {}),
-      ...(d.amount !== undefined ? { amount: d.amount } : {}),
-      ...(d.location !== undefined ? { location: d.location } : {}),
-      ...(d.nights !== undefined ? { nights: d.nights } : {}),
-      ...(d.roomType !== undefined ? { roomType: d.roomType } : {}),
-      ...(d.rooms !== undefined ? { rooms: d.rooms } : {}),
-      ...(d.checkIn !== undefined ? { checkIn: d.checkIn } : {}),
-      ...(d.checkOut !== undefined ? { checkOut: d.checkOut } : {}),
-      ...(d.pickup !== undefined ? { pickup: d.pickup } : {}),
-      ...(d.vehicles !== undefined ? { vehicles: d.vehicles } : {}),
-      ...(d.dropoff !== undefined ? { dropoff: d.dropoff } : {}),
-      ...(d.timing !== undefined ? { timing: d.timing } : {}),
-      ...(d.sortOrder !== undefined ? { sortOrder: d.sortOrder } : {}),
-      ...link.data,
-    },
-  });
+  // Hotel dates changed here → the booking's itinerary stay follows.
+  const itineraryOps =
+    (d.kind ?? service.kind) === "HOTEL" && (d.checkIn !== undefined || d.checkOut !== undefined)
+      ? await serviceDatesToItineraryOps(
+          id,
+          service,
+          {
+            checkIn: d.checkIn !== undefined ? d.checkIn : service.checkIn,
+            checkOut: d.checkOut !== undefined ? d.checkOut : service.checkOut,
+          },
+          { id: userId, name: (guard.user.name ?? guard.user.email) as string },
+        )
+      : [];
+
+  const [updated] = await prisma.$transaction([
+    prisma.bookingService.update({
+      where: { id: serviceId },
+      data: {
+        ...(d.kind !== undefined ? { kind: d.kind } : {}),
+        ...(d.name !== undefined ? { name: d.name } : {}),
+        ...(d.amount !== undefined ? { amount: d.amount } : {}),
+        ...(d.location !== undefined ? { location: d.location } : {}),
+        ...(d.nights !== undefined ? { nights: d.nights } : {}),
+        ...(d.roomType !== undefined ? { roomType: d.roomType } : {}),
+        ...(d.rooms !== undefined ? { rooms: d.rooms } : {}),
+        ...(d.checkIn !== undefined ? { checkIn: d.checkIn } : {}),
+        ...(d.checkOut !== undefined ? { checkOut: d.checkOut } : {}),
+        ...(d.pickup !== undefined ? { pickup: d.pickup } : {}),
+        ...(d.vehicles !== undefined ? { vehicles: d.vehicles } : {}),
+        ...(d.dropoff !== undefined ? { dropoff: d.dropoff } : {}),
+        ...(d.timing !== undefined ? { timing: d.timing } : {}),
+        ...(d.sortOrder !== undefined ? { sortOrder: d.sortOrder } : {}),
+        ...link.data,
+      },
+    }),
+    ...itineraryOps,
+  ]);
   await syncBookingCommission(prisma, id);
   return NextResponse.json(updated);
 }

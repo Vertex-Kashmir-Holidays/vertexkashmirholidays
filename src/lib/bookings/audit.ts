@@ -20,7 +20,9 @@ export type PaymentAuditEvent =
   | "SERVICES_UNLOCKED"
   | "SERVICES_RELOCKED"
   // A hotel stay cancelled with the hotel — detail carries the hotel + reason.
-  | "HOTEL_CANCELLED";
+  | "HOTEL_CANCELLED"
+  // Hotel check-in/out changed (allowed after lock) — detail carries old → new.
+  | "HOTEL_DATES_CHANGED";
 
 export interface PaymentAuditInput {
   event: PaymentAuditEvent;
